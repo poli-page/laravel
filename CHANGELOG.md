@@ -4,6 +4,12 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
+### Changed
+- Requires `poli-page/sdk` 0.17 (`^0.17.0`) and passes the Poli Page API contract v0.17.0. The contract's integration cases (`impl.*`) are unchanged.
+- The API 0.17 adds the error codes `API_KEY_EXPIRED` (401, not retried: create a new key in the dashboard and update `POLI_PAGE_API_KEY`) and `PROJECT_OUT_OF_SCOPE` (403, not retried: use a key that includes the project), and `INVALID_API_KEY` now also covers a revoked key, a deleted environment and a disabled or deleted service account. The package passes API errors through from the SDK and maps no codes itself, so it needs no change.
+
 ## [0.15.0] - 2026-11-17
 
 ### Changed
@@ -57,7 +63,8 @@ First release on Packagist. It requires `poli-page/sdk` 0.13 and passes the Poli
 - A key ending in a newline now logs the malformed-key warning (the format check is anchored with `\z`, not `$`).
 - `php artisan poli-page:render` no longer prints the configured API key in its error output. A key ending in a newline made PSR-7 reject the `Authorization` header with the whole `Bearer <key>` value in the exception message, which the command printed as is. Guzzle trims spaces and tabs from the value first, so the trimmed key is redacted too.
 
-[Unreleased]: https://github.com/poli-page/laravel/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/poli-page/laravel/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/poli-page/laravel/compare/v0.15.0...v0.17.0
 [0.15.0]: https://github.com/poli-page/laravel/compare/v0.13.1...v0.15.0
 [0.13.1]: https://github.com/poli-page/laravel/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/poli-page/laravel/releases/tag/v0.13.0
