@@ -173,7 +173,7 @@ final class ExampleAppDemoTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $expected
+     * @param  array<string, mixed>  $expected
      */
     #[DataProvider('thumbnailBounds')]
     public function test_thumbnails_accept_the_bounds(string $query, array $expected): void
