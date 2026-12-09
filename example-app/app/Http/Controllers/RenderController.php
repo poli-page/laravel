@@ -69,8 +69,8 @@ final class RenderController
     }
 
     /**
-     * The demo page edits these three fields; a blank or missing one keeps its
-     * default, so a call without parameters renders the same document as ever.
+     * Reads `project`, `template` and `name` from the query; a blank, missing or
+     * non-string one keeps its default (`getting-started`, `welcome`, `SDK Demo`).
      */
     private static function input(Request $request): RenderInput
     {

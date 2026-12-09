@@ -4,6 +4,9 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 
 ## [Unreleased]
 
+### Changed
+- Example app: the render routes take optional `project`, `template` and `name` query parameters; `GET /documents/{id}/thumbnails` takes `width` and `format` and answers 400 on other values.
+
 ## [0.17.0] - 2026-12-01
 
 ### Changed

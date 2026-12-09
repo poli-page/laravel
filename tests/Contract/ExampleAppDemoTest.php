@@ -164,20 +164,23 @@ final class ExampleAppDemoTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, array<string, mixed>}>
      */
     public static function thumbnailBounds(): iterable
     {
-        yield 'smallest width' => ['width=64&format=jpeg'];
-        yield 'largest width' => ['width=1200&format=webp'];
+        yield 'smallest width' => ['width=64&format=jpeg', ['width' => 64, 'format' => 'jpeg']];
+        yield 'largest width' => ['width=1200&format=webp', ['width' => 1200, 'format' => 'webp']];
     }
 
+    /**
+     * @param array<string, mixed> $expected
+     */
     #[DataProvider('thumbnailBounds')]
-    public function test_thumbnails_accept_the_bounds(string $query): void
+    public function test_thumbnails_accept_the_bounds(string $query, array $expected): void
     {
         $this->send('GET', '/documents/doc_1/thumbnails?'.$query)->assertSuccessful();
 
-        self::assertCount(1, $this->apiCalls);
+        self::assertSame(['thumbnails' => $expected], $this->thumbnailsBody());
     }
 
     /**
