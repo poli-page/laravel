@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use PoliPage\Laravel\Http\PoliPageResponseFactory;
 use PoliPage\PoliPage;
@@ -21,42 +22,30 @@ final class RenderController
     ) {}
 
     /** Demo step 1: render->pdf() — fetch PDF bytes into memory. */
-    public function pdf(): Response
+    public function pdf(Request $request): Response
     {
-        $pdf = $this->poliPage->render->pdf(new RenderInput(
-            project: 'getting-started',
-            template: 'welcome',
-            data: ['name' => 'Laravel'],
-        ));
+        $pdf = $this->poliPage->render->pdf(self::input($request));
 
         return $this->factory->bytes($pdf, 'welcome.pdf');
     }
 
     /** Demo step 2: render->pdfStream() — PSR-7 stream of PDF bytes. */
-    public function stream(): StreamedResponse
+    public function stream(Request $request): StreamedResponse
     {
-        $stream = $this->poliPage->render->pdfStream(new RenderInput(
-            project: 'getting-started',
-            template: 'welcome',
-            data: ['name' => 'Laravel streamed'],
-        ));
+        $stream = $this->poliPage->render->pdfStream(self::input($request));
 
         return $this->factory->stream($stream, 'welcome-streamed.pdf');
     }
 
     /** Demo step 3: renderToFile() — stream the PDF straight to disk, memory-bounded. */
-    public function renderFile(): JsonResponse
+    public function renderFile(Request $request): JsonResponse
     {
         $output = storage_path('poli-page/welcome.pdf');
         if (! is_dir(\dirname($output))) {
             mkdir(\dirname($output), 0o775, true);
         }
 
-        renderToFile($this->poliPage, new RenderInput(
-            project: 'getting-started',
-            template: 'welcome',
-            data: ['name' => 'renderToFile demo'],
-        ), $output);
+        renderToFile($this->poliPage, self::input($request), $output);
 
         return new JsonResponse([
             'path' => $output,
@@ -65,13 +54,9 @@ final class RenderController
     }
 
     /** Demo step 4: render->document() — store the document, return descriptor JSON. */
-    public function createDocument(): JsonResponse
+    public function createDocument(Request $request): JsonResponse
     {
-        $descriptor = $this->poliPage->render->document(new RenderInput(
-            project: 'getting-started',
-            template: 'welcome',
-            data: ['name' => 'Stored doc'],
-        ));
+        $descriptor = $this->poliPage->render->document(self::input($request));
 
         return new JsonResponse([
             'documentId' => $descriptor->documentId,
@@ -81,5 +66,25 @@ final class RenderController
             'expiresAt' => $descriptor->expiresAt,
             'presignedPdfUrl' => $descriptor->presignedPdfUrl,
         ]);
+    }
+
+    /**
+     * The demo page edits these three fields; a blank or missing one keeps its
+     * default, so a call without parameters renders the same document as ever.
+     */
+    private static function input(Request $request): RenderInput
+    {
+        return new RenderInput(
+            project: self::param($request, 'project', 'getting-started'),
+            template: self::param($request, 'template', 'welcome'),
+            data: ['name' => self::param($request, 'name', 'SDK Demo')],
+        );
+    }
+
+    private static function param(Request $request, string $key, string $default): string
+    {
+        $value = $request->query($key);
+
+        return \is_string($value) && $value !== '' ? $value : $default;
     }
 }
