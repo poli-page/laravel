@@ -33,6 +33,8 @@ Open `http://localhost:8000/` in your browser. Single-page dashboard: one button
 | 8. `documents->delete(id)` | `DELETE /documents/{id}` | Soft-delete, `204 No Content`. |
 | 9. Error handling | `GET /errors/not-found` | Renders `getting-started` with template `does-not-exist`. The package's error handler answers `404` with the error's `toPayload()` body: `code` (`TEMPLATE_NOT_FOUND`), `message`, `status` and `requestId`. |
 
+The render routes (`GET /render/pdf`, `GET /render/stream`, `POST /render/file`, `POST /documents`) take optional query parameters `project`, `template` and `name`, defaulting to `getting-started`, `welcome` and `SDK Demo`: `GET /render/pdf?template=does-not-exist` answers the `404 TEMPLATE_NOT_FOUND` payload, `GET /render/pdf?name=Ada` renders `data: { name: "Ada" }`. `GET /documents/{id}/thumbnails` takes `width` (64 to 1200, default 240) and `format` (`png`, `jpeg`, `webp`); other values answer `400` with a JSON body.
+
 ## Commands
 
 | SDK demo step | Command |

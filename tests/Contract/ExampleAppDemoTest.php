@@ -1,0 +1,295 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PoliPage\Laravel\Tests\Contract;
+
+use Composer\Autoload\ClassLoader;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Foundation\Application;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PoliPage\Laravel\Tests\TestCase;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use RuntimeException;
+use stdClass;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * The demo routes of example-app/ take `project`, `template` and `name` (render
+ * routes) or `width` and `format` (thumbnails) from the query. A recording
+ * stand-in for the Poli Page API sits behind the SDK, so each test reads what
+ * input the SDK really sent.
+ */
+final class ExampleAppDemoTest extends TestCase
+{
+    private const EXAMPLE_APP = __DIR__.'/../../example-app';
+
+    private const DEFAULT_WIRE = ['project' => 'getting-started', 'template' => 'welcome', 'data' => ['name' => 'SDK Demo']];
+
+    /** @var list<array{method: string, path: string, body: array<string, mixed>|null}> */
+    private array $apiCalls = [];
+
+    private int $templateStatus = 200;
+
+    private string $storage = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->apiCalls = [];
+        $this->templateStatus = 200;
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        if ($this->storage !== '' && is_dir($this->storage)) {
+            foreach (glob($this->storage.'/poli-page/*') ?: [] as $file) {
+                unlink($file);
+            }
+            @rmdir($this->storage.'/poli-page');
+            @rmdir($this->storage);
+        }
+    }
+
+    /**
+     * @param  Application  $app
+     */
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+        foreach (ClassLoader::getRegisteredLoaders() as $loader) {
+            $loader->addPsr4('App\\', self::EXAMPLE_APP.'/app/');
+            break;
+        }
+        $this->storage = sys_get_temp_dir().'/poli-demo-storage-'.bin2hex(random_bytes(6));
+        mkdir($this->storage, 0o777, true);
+        $app->useStoragePath($this->storage);
+
+        $app->instance('demo.api', $this->fakeApi());
+        $app['config']->set('poli-page.http_client', 'demo.api');
+        $app['config']->set('poli-page.retries.max', 0);
+    }
+
+    protected function defineRoutes($router): void
+    {
+        require self::EXAMPLE_APP.'/routes/web.php';
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function renderRoutes(): iterable
+    {
+        yield 'GET /render/pdf' => ['GET', '/render/pdf'];
+        yield 'GET /render/stream' => ['GET', '/render/stream'];
+        yield 'POST /render/file' => ['POST', '/render/file'];
+        yield 'POST /documents' => ['POST', '/documents'];
+    }
+
+    #[DataProvider('renderRoutes')]
+    public function test_render_routes_without_parameters_keep_the_default_input(string $method, string $path): void
+    {
+        $this->send($method, $path)->assertSuccessful();
+
+        self::assertSame(self::DEFAULT_WIRE, $this->renderBody());
+    }
+
+    #[DataProvider('renderRoutes')]
+    public function test_render_routes_pass_project_template_and_name_to_the_sdk(string $method, string $path): void
+    {
+        $this->send($method, $path.'?project=acme&template=invoice&name=Ada')->assertSuccessful();
+
+        self::assertSame(['project' => 'acme', 'template' => 'invoice', 'data' => ['name' => 'Ada']], $this->renderBody());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>}>
+     */
+    public static function partialQueries(): iterable
+    {
+        yield 'name only' => ['name=Ada', ['data' => ['name' => 'Ada']]];
+        yield 'template only' => ['template=invoice', ['template' => 'invoice']];
+        yield 'project only' => ['project=acme', ['project' => 'acme']];
+        yield 'blank values' => ['project=&template=&name=', []];
+        yield 'array values' => ['project[]=a&template[]=b&name[]=c', []];
+    }
+
+    /**
+     * @param  array<string, mixed>  $changed
+     */
+    #[DataProvider('partialQueries')]
+    public function test_a_missing_or_blank_parameter_keeps_its_default(string $query, array $changed): void
+    {
+        $this->send('GET', '/render/pdf?'.$query)->assertSuccessful();
+
+        self::assertSame(array_replace(self::DEFAULT_WIRE, $changed), $this->renderBody());
+    }
+
+    public function test_an_unknown_template_answers_the_template_not_found_payload(): void
+    {
+        $this->templateStatus = 404;
+
+        $response = $this->send('GET', '/render/pdf?template=does-not-exist');
+
+        $response->assertStatus(404);
+        $response->assertJson(['code' => 'TEMPLATE_NOT_FOUND', 'status' => 404]);
+        self::assertSame('does-not-exist', $this->renderBody()['template']);
+    }
+
+    public function test_thumbnails_without_parameters_keep_the_default_width(): void
+    {
+        $response = $this->send('GET', '/documents/doc_1/thumbnails');
+
+        $response->assertSuccessful();
+        $response->assertJsonPath('count', 1);
+        self::assertSame(['thumbnails' => ['width' => 240]], $this->thumbnailsBody());
+    }
+
+    public function test_thumbnails_pass_width_and_format_to_the_sdk(): void
+    {
+        $this->send('GET', '/documents/doc_1/thumbnails?width=300&format=png')->assertSuccessful();
+
+        self::assertSame(['thumbnails' => ['width' => 300, 'format' => 'png']], $this->thumbnailsBody());
+    }
+
+    public function test_blank_thumbnail_parameters_keep_the_defaults(): void
+    {
+        $this->send('GET', '/documents/doc_1/thumbnails?width=&format=')->assertSuccessful();
+
+        self::assertSame(['thumbnails' => ['width' => 240]], $this->thumbnailsBody());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>}>
+     */
+    public static function thumbnailBounds(): iterable
+    {
+        yield 'smallest width' => ['width=64&format=jpeg', ['width' => 64, 'format' => 'jpeg']];
+        yield 'largest width' => ['width=1200&format=webp', ['width' => 1200, 'format' => 'webp']];
+    }
+
+    /**
+     * @param  array<string, mixed>  $expected
+     */
+    #[DataProvider('thumbnailBounds')]
+    public function test_thumbnails_accept_the_bounds(string $query, array $expected): void
+    {
+        $this->send('GET', '/documents/doc_1/thumbnails?'.$query)->assertSuccessful();
+
+        self::assertSame(['thumbnails' => $expected], $this->thumbnailsBody());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidThumbnailQueries(): iterable
+    {
+        yield 'width below 64' => ['width=63'];
+        yield 'width above 1200' => ['width=1201'];
+        yield 'width not a number' => ['width=wide'];
+        yield 'width not an integer' => ['width=100.5'];
+        yield 'width as array' => ['width[]=100'];
+        yield 'unknown format' => ['format=gif'];
+        yield 'format as array' => ['format[]=png'];
+    }
+
+    #[DataProvider('invalidThumbnailQueries')]
+    public function test_thumbnails_reject_out_of_range_values_with_a_json_400(string $query): void
+    {
+        $response = $this->send('GET', '/documents/doc_1/thumbnails?'.$query);
+
+        $response->assertStatus(400);
+        $response->assertJson(['code' => 'VALIDATION_ERROR', 'status' => 400]);
+        self::assertSame([], $this->apiCalls, 'the SDK is not called');
+    }
+
+    /**
+     * @return TestResponse<\Symfony\Component\HttpFoundation\Response>
+     */
+    private function send(string $method, string $uri): TestResponse
+    {
+        $response = $this->call($method, $uri);
+        if ($response->baseResponse instanceof StreamedResponse) {
+            $response->streamedContent();
+        }
+
+        return $response;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function renderBody(): array
+    {
+        return $this->bodyOf('/v1/render');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function thumbnailsBody(): array
+    {
+        return $this->bodyOf('/v1/documents/doc_1/thumbnails');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function bodyOf(string $path): array
+    {
+        $calls = array_values(array_filter($this->apiCalls, static fn (array $call): bool => $call['method'] === 'POST' && $call['path'] === $path));
+        self::assertCount(1, $calls, 'POST '.$path.' calls');
+
+        return $calls[0]['body'] ?? throw new RuntimeException('no body');
+    }
+
+    private function fakeApi(): ClientInterface
+    {
+        return new class($this) implements ClientInterface
+        {
+            public function __construct(private readonly ExampleAppDemoTest $test) {}
+
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                return $this->test->answer($request);
+            }
+        };
+    }
+
+    /**
+     * @internal called by the stand-in API
+     */
+    public function answer(RequestInterface $request): ResponseInterface
+    {
+        $path = $request->getUri()->getPath();
+        $raw = (string) $request->getBody();
+        $decoded = $raw === '' ? null : json_decode($raw, true);
+        $this->apiCalls[] = ['method' => $request->getMethod(), 'path' => $path, 'body' => is_array($decoded) ? $decoded : null];
+        $json = ['Content-Type' => 'application/json'];
+
+        if ($path === '/v1/render') {
+            if ($this->templateStatus === 404) {
+                return new Response(404, $json, (string) json_encode(['code' => 'TEMPLATE_NOT_FOUND', 'message' => 'Template not found']));
+            }
+
+            return new Response(200, $json, (string) json_encode([
+                'documentId' => 'doc_1', 'organizationId' => 'org_1', 'projectId' => null, 'projectSlug' => 'getting-started',
+                'templateId' => null, 'templateSlug' => 'welcome', 'environment' => 'sandbox', 'apiKeyId' => null,
+                'format' => 'A4', 'orientation' => 'portrait', 'locale' => null, 'pageCount' => 1, 'sizeBytes' => 8,
+                'createdAt' => '2026-01-01T00:00:00Z', 'metadata' => new stdClass,
+                'presignedPdfUrl' => 'https://files.test/doc_1.pdf', 'expiresAt' => '2026-01-02T00:00:00Z',
+            ]));
+        }
+        if ($path === '/v1/documents/doc_1/thumbnails') {
+            return new Response(200, $json, (string) json_encode(['thumbnails' => [
+                ['page' => 1, 'width' => 300, 'height' => 424, 'contentType' => 'image/png', 'data' => 'AAAA'],
+            ]]));
+        }
+
+        return new Response(200, ['Content-Type' => 'application/pdf'], '%PDF-1.7');
+    }
+}

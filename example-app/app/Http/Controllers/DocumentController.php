@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use PoliPage\Laravel\Facades\PoliPage;
 use PoliPage\Laravel\Http\PoliPageResponseFactory;
@@ -25,9 +26,18 @@ final class DocumentController
     }
 
     /** Demo step 6: documents->thumbnails(id, opts). */
-    public function thumbnails(string $id): JsonResponse
+    public function thumbnails(Request $request, string $id): JsonResponse
     {
-        $thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: 240));
+        $width = $request->query('width', '240');
+        $format = $request->query('format');
+        if (! \is_string($width) || preg_match('/^\d{1,4}$/', $width) !== 1 || (int) $width < 64 || (int) $width > 1200) {
+            return self::badRequest('width must be an integer from 64 to 1200');
+        }
+        if ($format !== null && (! \is_string($format) || ! \in_array($format, ['png', 'jpeg', 'webp'], true))) {
+            return self::badRequest('format must be png, jpeg or webp');
+        }
+
+        $thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: (int) $width, format: $format));
 
         return new JsonResponse([
             'count' => count($thumbnails),
@@ -71,5 +81,10 @@ final class DocumentController
         ));
 
         return $this->factory->bytes($pdf, 'does-not-exist.pdf');
+    }
+
+    private static function badRequest(string $message): JsonResponse
+    {
+        return new JsonResponse(['code' => 'VALIDATION_ERROR', 'message' => $message, 'status' => 400], 400);
     }
 }
