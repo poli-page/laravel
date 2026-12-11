@@ -25,6 +25,27 @@ final class DocumentController
         return $this->factory->documentRedirect($descriptor);
     }
 
+    /**
+     * Demo step 5 for the demo page: the same `documents->get(id)` call answered as
+     * JSON. The page fetch()es its calls, and following the 302 to the presigned S3
+     * URL fails on CORS, so `GET /documents/{id}` keeps the redirect and the page
+     * reads the descriptor here, `presignedPdfUrl` included.
+     */
+    public function descriptor(string $id): JsonResponse
+    {
+        $descriptor = PoliPage::documents()->get($id);
+
+        return new JsonResponse([
+            'id' => $descriptor->documentId,
+            'documentId' => $descriptor->documentId,
+            'pageCount' => $descriptor->pageCount,
+            'sizeBytes' => $descriptor->sizeBytes,
+            'environment' => $descriptor->environment,
+            'expiresAt' => $descriptor->expiresAt,
+            'presignedPdfUrl' => $descriptor->presignedPdfUrl,
+        ]);
+    }
+
     /** Demo step 6: documents->thumbnails(id, opts). */
     public function thumbnails(Request $request, string $id): JsonResponse
     {
@@ -46,7 +67,7 @@ final class DocumentController
                 'width' => $t->width,
                 'height' => $t->height,
                 'contentType' => $t->contentType,
-                'base64Bytes' => $t->data,
+                'data' => $t->data,
             ], $thumbnails),
         ]);
     }

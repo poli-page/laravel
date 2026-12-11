@@ -15,6 +15,7 @@ Route::post('/render/file', [RenderController::class, 'renderFile']);
 Route::post('/documents', [RenderController::class, 'createDocument']);
 
 Route::get('/documents/{id}', [DocumentController::class, 'get']);
+Route::get('/documents/{id}/descriptor', [DocumentController::class, 'descriptor']);
 Route::get('/documents/{id}/thumbnails', [DocumentController::class, 'thumbnails']);
 Route::get('/documents/{id}/preview', [DocumentController::class, 'preview']);
 Route::delete('/documents/{id}', [DocumentController::class, 'delete']);

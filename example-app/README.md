@@ -1,6 +1,6 @@
 # `poli-page/laravel` example app
 
-Minimal Laravel 13 app demonstrating every public method of the Poli Page PHP SDK through the Laravel package. Each route or command corresponds 1:1 to a step in the SDK's canonical demo ([`examples/demo.php`](https://github.com/poli-page/sdk-php/blob/main/examples/demo.php)). An interactive single-page demo UI lives at `GET /`.
+Minimal Laravel 13 app demonstrating every public method of the Poli Page PHP SDK through the Laravel package. Each route or command corresponds 1:1 to a step in the SDK's canonical demo ([`examples/demo.php`](https://github.com/poli-page/sdk-php/blob/main/examples/demo.php)). The demo explorer lives at `GET /`.
 
 ## Setup
 
@@ -18,7 +18,7 @@ echo 'POLI_PAGE_API_KEY=pp_sandbox_…' > .env
 
 ## The interactive demo
 
-Open `http://localhost:8000/` in your browser. Single-page dashboard: one button per SDK feature, inline PDF preview via `<iframe>`, the stored document's HTML via `<iframe srcdoc>`, JSON results pretty-printed, document lifecycle state machine in JS.
+Open `http://localhost:8000/`. It is the shared Poli Page demo explorer (vendored in `public/poli-demo/`, stamped by `STAMP.json`): pick a call, edit its fields, run it, and see the handler's own SDK call and the result. The calls come from `public/demo-manifest.json`; a test checks that each call's code appears verbatim in its controller and that the manifest `version` is the pinned package version. The calls on a stored document wait for `POST /documents`.
 
 ## JSON routes (mirror SDK demo steps 1, 2, 4–9)
 
@@ -28,6 +28,7 @@ Open `http://localhost:8000/` in your browser. Single-page dashboard: one button
 | 2. `render->pdfStream()` | `GET /render/stream` | Same PDF but via PSR-7 stream + `StreamedResponse`. |
 | 4. `render->document()` | `POST /documents` | Stores the document, returns descriptor JSON. |
 | 5. `documents->get(id)` | `GET /documents/{id}` | 302 to the presigned PDF URL. |
+| 5. `documents->get(id)` | `GET /documents/{id}/descriptor` | The same call as JSON (`presignedPdfUrl` included): what the demo page fetches, as it cannot follow the 302 across origins. |
 | 6. `documents->thumbnails(id)` | `GET /documents/{id}/thumbnails` | Page thumbnails as base64 JSON. |
 | 7. `documents->preview(id)` | `GET /documents/{id}/preview` | Stored document's HTML preview. |
 | 8. `documents->delete(id)` | `DELETE /documents/{id}` | Soft-delete, `204 No Content`. |
