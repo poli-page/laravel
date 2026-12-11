@@ -221,9 +221,14 @@ final class ExampleAppDemoTest extends TestCase
         self::assertSame(realpath(self::EXAMPLE_APP.'/public/poli-demo/index.html'), $file->getFile()->getRealPath());
     }
 
-    public function test_getting_a_document_answers_its_descriptor_as_json_not_a_redirect(): void
+    public function test_getting_a_document_still_redirects_to_its_presigned_url(): void
     {
-        $response = $this->send('GET', '/documents/doc_1');
+        $this->send('GET', '/documents/doc_1')->assertRedirect('https://files.test/doc_1.pdf');
+    }
+
+    public function test_the_descriptor_route_answers_the_document_as_json_not_a_redirect(): void
+    {
+        $response = $this->send('GET', '/documents/doc_1/descriptor');
 
         $response->assertOk();
         $response->assertJson([
@@ -272,14 +277,15 @@ final class ExampleAppDemoTest extends TestCase
         $routes = [];
         foreach (Route::getRoutes()->getRoutes() as $route) {
             // Laravel 12 adds the local disk's `storage/{path}` routes: not the app's own.
-            if (! str_starts_with($route->getActionName(), 'App\\Http\\Controllers\\')) {
+            if (str_starts_with($route->uri(), 'storage/')) {
                 continue;
             }
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $routes[] = $method.' /'.ltrim($route->uri(), '/');
             }
         }
-        $routes = array_values(array_diff($routes, ['GET /']));
+        // `GET /documents/{id}` is the SDK mirror's 302; the manifest lists its JSON twin `/descriptor`.
+        $routes = array_values(array_diff($routes, ['GET /', 'GET /documents/{id}']));
         $listed = array_map(static fn (array $call): string => $call['method'].' '.$call['route'], self::manifest()['calls']);
 
         self::assertEqualsCanonicalizing($routes, $listed);

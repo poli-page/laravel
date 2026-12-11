@@ -27,7 +27,8 @@ Open `http://localhost:8000/`. It is the shared Poli Page demo explorer (vendore
 | 1. `render->pdf()` | `GET /render/pdf` | Returns the welcome PDF as `application/pdf`. |
 | 2. `render->pdfStream()` | `GET /render/stream` | Same PDF but via PSR-7 stream + `StreamedResponse`. |
 | 4. `render->document()` | `POST /documents` | Stores the document, returns descriptor JSON. |
-| 5. `documents->get(id)` | `GET /documents/{id}` | The fresh descriptor as JSON, `presignedPdfUrl` included. |
+| 5. `documents->get(id)` | `GET /documents/{id}` | 302 to the presigned PDF URL. |
+| 5. `documents->get(id)` | `GET /documents/{id}/descriptor` | The same call as JSON (`presignedPdfUrl` included): what the demo page fetches, as it cannot follow the 302 across origins. |
 | 6. `documents->thumbnails(id)` | `GET /documents/{id}/thumbnails` | Page thumbnails as base64 JSON. |
 | 7. `documents->preview(id)` | `GET /documents/{id}/preview` | Stored document's HTML preview. |
 | 8. `documents->delete(id)` | `DELETE /documents/{id}` | Soft-delete, `204 No Content`. |

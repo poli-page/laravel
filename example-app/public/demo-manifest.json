@@ -67,7 +67,7 @@
       "label": "Get a document",
       "call": "documents()->get()",
       "method": "GET",
-      "route": "/documents/{id}",
+      "route": "/documents/{id}/descriptor",
       "fields": [],
       "needsDocument": true,
       "code": "$descriptor = PoliPage::documents()->get($id);"

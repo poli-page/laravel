@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use PoliPage\Laravel\Facades\PoliPage;
@@ -16,13 +17,21 @@ final class DocumentController
 {
     public function __construct(private readonly PoliPageResponseFactory $factory) {}
 
+    /** Demo step 5: documents->get(id) — fresh descriptor + 302 to presigned URL. */
+    public function get(string $id): RedirectResponse
+    {
+        $descriptor = PoliPage::documents()->get($id);
+
+        return $this->factory->documentRedirect($descriptor);
+    }
+
     /**
-     * Demo step 5: documents->get(id) — fresh descriptor as JSON. The demo page
-     * fetch()es this route, and a 302 to the presigned S3 URL (what
-     * `PoliPageResponseFactory::documentRedirect()` answers) would fail on CORS,
-     * so the descriptor is answered instead, `presignedPdfUrl` included.
+     * Demo step 5 for the demo page: the same `documents->get(id)` call answered as
+     * JSON. The page fetch()es its calls, and following the 302 to the presigned S3
+     * URL fails on CORS, so `GET /documents/{id}` keeps the redirect and the page
+     * reads the descriptor here, `presignedPdfUrl` included.
      */
-    public function get(string $id): JsonResponse
+    public function descriptor(string $id): JsonResponse
     {
         $descriptor = PoliPage::documents()->get($id);
 
