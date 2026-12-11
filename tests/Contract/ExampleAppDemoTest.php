@@ -16,6 +16,7 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use stdClass;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -215,7 +216,23 @@ final class ExampleAppDemoTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('Content-Type', 'text/html; charset=utf-8');
-        self::assertSame((string) file_get_contents(self::EXAMPLE_APP.'/public/poli-demo/index.html'), $response->getContent());
+        $file = $response->baseResponse;
+        self::assertInstanceOf(BinaryFileResponse::class, $file);
+        self::assertSame(realpath(self::EXAMPLE_APP.'/public/poli-demo/index.html'), $file->getFile()->getRealPath());
+    }
+
+    public function test_getting_a_document_answers_its_descriptor_as_json_not_a_redirect(): void
+    {
+        $response = $this->send('GET', '/documents/doc_1');
+
+        $response->assertOk();
+        $response->assertJson([
+            'id' => 'doc_1',
+            'documentId' => 'doc_1',
+            'pageCount' => 1,
+            'presignedPdfUrl' => 'https://files.test/doc_1.pdf',
+            'expiresAt' => '2026-01-02T00:00:00Z',
+        ]);
     }
 
     public function test_storing_a_document_answers_the_id_the_kit_reads(): void
@@ -254,6 +271,10 @@ final class ExampleAppDemoTest extends TestCase
     {
         $routes = [];
         foreach (Route::getRoutes()->getRoutes() as $route) {
+            // Laravel 12 adds the local disk's `storage/{path}` routes: not the app's own.
+            if (! str_starts_with($route->getActionName(), 'App\\Http\\Controllers\\')) {
+                continue;
+            }
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $routes[] = $method.' /'.ltrim($route->uri(), '/');
             }
@@ -383,8 +404,8 @@ final class ExampleAppDemoTest extends TestCase
         $this->apiCalls[] = ['method' => $request->getMethod(), 'path' => $path, 'body' => is_array($decoded) ? $decoded : null];
         $json = ['Content-Type' => 'application/json'];
 
-        if ($path === '/v1/render') {
-            if ($this->templateStatus === 404) {
+        if ($path === '/v1/render' || $path === '/v1/documents/doc_1') {
+            if ($path === '/v1/render' && $this->templateStatus === 404) {
                 return new Response(404, $json, (string) json_encode(['code' => 'TEMPLATE_NOT_FOUND', 'message' => 'Template not found']));
             }
 

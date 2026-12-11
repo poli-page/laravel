@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Serves the vendored demo kit (`public/poli-demo/`). The kit reads
@@ -13,10 +14,8 @@ use Illuminate\Http\Response;
  */
 final class DemoController
 {
-    public function __invoke(): Response
+    public function __invoke(): BinaryFileResponse
     {
-        $page = file_get_contents(\dirname(__DIR__, 3).'/public/poli-demo/index.html');
-
-        return new Response($page === false ? '' : $page, Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
+        return new BinaryFileResponse(\dirname(__DIR__, 3).'/public/poli-demo/index.html', Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 }
