@@ -59,6 +59,7 @@ final class RenderController
         $descriptor = $this->poliPage->render->document(self::input($request));
 
         return new JsonResponse([
+            'id' => $descriptor->documentId,
             'documentId' => $descriptor->documentId,
             'pageCount' => $descriptor->pageCount,
             'sizeBytes' => $descriptor->sizeBytes,

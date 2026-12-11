@@ -1,0 +1,123 @@
+{
+  "framework": "Laravel",
+  "package": "poli-page/laravel",
+  "version": "0.17.0",
+  "docs": "https://poli-page.github.io/laravel/",
+  "calls": [
+    {
+      "id": "render-pdf",
+      "group": "Render",
+      "label": "PDF in memory",
+      "call": "render->pdf()",
+      "method": "GET",
+      "route": "/render/pdf",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "$pdf = $this->poliPage->render->pdf(self::input($request));"
+    },
+    {
+      "id": "render-stream",
+      "group": "Render",
+      "label": "PDF as a stream",
+      "call": "render->pdfStream()",
+      "method": "GET",
+      "route": "/render/stream",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "$stream = $this->poliPage->render->pdfStream(self::input($request));"
+    },
+    {
+      "id": "render-file",
+      "group": "Render",
+      "label": "PDF to a file",
+      "call": "renderToFile()",
+      "method": "POST",
+      "route": "/render/file",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "renderToFile($this->poliPage, self::input($request), $output);"
+    },
+    {
+      "id": "store",
+      "group": "Documents",
+      "label": "Store a document",
+      "call": "render->document()",
+      "method": "POST",
+      "route": "/documents",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "storesDocument": true,
+      "code": "$descriptor = $this->poliPage->render->document(self::input($request));"
+    },
+    {
+      "id": "get",
+      "group": "Documents",
+      "label": "Get a document",
+      "call": "documents()->get()",
+      "method": "GET",
+      "route": "/documents/{id}",
+      "fields": [],
+      "needsDocument": true,
+      "code": "$descriptor = PoliPage::documents()->get($id);"
+    },
+    {
+      "id": "preview",
+      "group": "Documents",
+      "label": "Preview a document",
+      "call": "documents()->preview()",
+      "method": "GET",
+      "route": "/documents/{id}/preview",
+      "fields": [],
+      "needsDocument": true,
+      "code": "$result = PoliPage::documents()->preview($id);"
+    },
+    {
+      "id": "thumbnails",
+      "group": "Documents",
+      "label": "Thumbnails",
+      "call": "documents()->thumbnails()",
+      "method": "GET",
+      "route": "/documents/{id}/thumbnails",
+      "fields": [
+        "width",
+        "format"
+      ],
+      "needsDocument": true,
+      "code": "$thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: (int) $width, format: $format));"
+    },
+    {
+      "id": "delete",
+      "group": "Documents",
+      "label": "Delete a document",
+      "call": "documents()->delete()",
+      "method": "DELETE",
+      "route": "/documents/{id}",
+      "fields": [],
+      "needsDocument": true,
+      "deletesDocument": true,
+      "code": "PoliPage::documents()->delete($id);"
+    },
+    {
+      "id": "not-found",
+      "group": "Errors",
+      "label": "Template not found",
+      "call": "render->pdf()",
+      "method": "GET",
+      "route": "/errors/not-found",
+      "fields": [],
+      "code": "$pdf = PoliPage::render()->pdf(new RenderInput(\n    project: 'getting-started',\n    template: 'does-not-exist',\n    data: [],\n));"
+    }
+  ]
+}

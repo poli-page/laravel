@@ -6,6 +6,7 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 
 ### Changed
 - Example app: the render routes take optional `project`, `template` and `name` query parameters; `GET /documents/{id}/thumbnails` takes `width` and `format` and answers 400 on other values.
+- Example app: `GET /` serves the shared Poli Page demo kit (`example-app/public/poli-demo/`, vendored) and `public/demo-manifest.json` lists the calls with the handlers' own SDK code, checked by a test. `POST /documents` also answers `id` and the thumbnails answer each image as `data` (was `base64Bytes`), as the kit reads them.
 
 ## [0.17.0] - 2026-12-01
 

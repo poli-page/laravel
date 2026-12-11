@@ -7,6 +7,7 @@ namespace PoliPage\Laravel\Tests\Contract;
 use Composer\Autoload\ClassLoader;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PoliPage\Laravel\Tests\TestCase;
@@ -21,7 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * The demo routes of example-app/ take `project`, `template` and `name` (render
  * routes) or `width` and `format` (thumbnails) from the query. A recording
  * stand-in for the Poli Page API sits behind the SDK, so each test reads what
- * input the SDK really sent.
+ * input the SDK really sent. The demo kit (`public/poli-demo/`) and its manifest
+ * (`public/demo-manifest.json`) are checked against the handlers and the stamp.
  */
 final class ExampleAppDemoTest extends TestCase
 {
@@ -205,6 +207,116 @@ final class ExampleAppDemoTest extends TestCase
         $response->assertStatus(400);
         $response->assertJson(['code' => 'VALIDATION_ERROR', 'status' => 400]);
         self::assertSame([], $this->apiCalls, 'the SDK is not called');
+    }
+
+    public function test_the_root_answers_the_demo_kit_page(): void
+    {
+        $response = $this->send('GET', '/');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'text/html; charset=utf-8');
+        self::assertSame((string) file_get_contents(self::EXAMPLE_APP.'/public/poli-demo/index.html'), $response->getContent());
+    }
+
+    public function test_storing_a_document_answers_the_id_the_kit_reads(): void
+    {
+        $response = $this->send('POST', '/documents');
+
+        $response->assertSuccessful();
+        $response->assertJson(['id' => 'doc_1', 'documentId' => 'doc_1']);
+    }
+
+    public function test_thumbnails_answer_the_image_bytes_under_data_for_the_kit(): void
+    {
+        $response = $this->send('GET', '/documents/doc_1/thumbnails');
+
+        $response->assertSuccessful();
+        $response->assertJsonPath('thumbnails.0.data', 'AAAA');
+    }
+
+    public function test_the_manifest_names_the_framework_the_package_and_the_docs(): void
+    {
+        $manifest = self::manifest();
+
+        self::assertSame('Laravel', $manifest['framework']);
+        self::assertSame('poli-page/laravel', $manifest['package']);
+        self::assertSame('https://poli-page.github.io/laravel/', $manifest['docs']);
+    }
+
+    public function test_the_manifest_version_is_the_pinned_package_version(): void
+    {
+        $composer = json_decode((string) file_get_contents(self::EXAMPLE_APP.'/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame($composer['repositories'][0]['options']['versions']['poli-page/laravel'], self::manifest()['version']);
+    }
+
+    public function test_the_manifest_lists_one_call_per_route_of_the_app(): void
+    {
+        $routes = [];
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $routes[] = $method.' /'.ltrim($route->uri(), '/');
+            }
+        }
+        $routes = array_values(array_diff($routes, ['GET /']));
+        $listed = array_map(static fn (array $call): string => $call['method'].' '.$call['route'], self::manifest()['calls']);
+
+        self::assertEqualsCanonicalizing($routes, $listed);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function manifestCalls(): iterable
+    {
+        foreach (self::manifest()['calls'] as $call) {
+            yield $call['id'] => [$call];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $call
+     */
+    #[DataProvider('manifestCalls')]
+    public function test_the_code_of_a_call_is_found_verbatim_in_the_handlers(array $call): void
+    {
+        $sources = '';
+        foreach (glob(self::EXAMPLE_APP.'/app/Http/Controllers/*.php') ?: [] as $file) {
+            $sources .= ' '.file_get_contents($file);
+        }
+
+        self::assertNotSame('', self::squash($call['code']), $call['id'].' has code');
+        self::assertStringContainsString(self::squash($call['code']), self::squash($sources));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function stampedFiles(): iterable
+    {
+        $stamp = json_decode((string) file_get_contents(self::EXAMPLE_APP.'/public/poli-demo/STAMP.json'), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($stamp['files'] as $file => $sha256) {
+            yield $file => [$file, $sha256];
+        }
+    }
+
+    #[DataProvider('stampedFiles')]
+    public function test_a_vendored_kit_file_matches_its_stamp(string $file, string $sha256): void
+    {
+        self::assertSame($sha256, hash_file('sha256', self::EXAMPLE_APP.'/public/poli-demo/'.$file));
+    }
+
+    /**
+     * @return array{framework: string, package: string, version: string, docs: string, calls: list<array<string, mixed>>}
+     */
+    private static function manifest(): array
+    {
+        return json_decode((string) file_get_contents(self::EXAMPLE_APP.'/public/demo-manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private static function squash(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $text));
     }
 
     /**

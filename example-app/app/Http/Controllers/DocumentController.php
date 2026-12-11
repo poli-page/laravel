@@ -46,7 +46,7 @@ final class DocumentController
                 'width' => $t->width,
                 'height' => $t->height,
                 'contentType' => $t->contentType,
-                'base64Bytes' => $t->data,
+                'data' => $t->data,
             ], $thumbnails),
         ]);
     }
