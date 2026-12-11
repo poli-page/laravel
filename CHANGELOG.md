@@ -5,6 +5,7 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 ## [Unreleased]
 
 ### Changed
+- Requires `poli-page/sdk` 0.19 (`^0.19.0`) and passes the Poli Page API contract v0.19.0. The contract's integration cases (`impl.*`) only add a `sha256` field to the stored-document response.
 - Example app: the render routes take optional `project`, `template` and `name` query parameters; `GET /documents/{id}/thumbnails` takes `width` and `format` and answers 400 on other values.
 
 ## [0.17.0] - 2026-12-01
