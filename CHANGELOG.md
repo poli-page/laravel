@@ -5,6 +5,7 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 ## [Unreleased]
 
 ### Changed
+- Requires `poli-page/sdk` 0.19 (`^0.19.0`) for the Poli Page API 0.19. The contract's integration cases (`impl.*`) only add a `sha256` field to the stored-document response.
 - Example app: the render routes take optional `project`, `template` and `name` query parameters; `GET /documents/{id}/thumbnails` takes `width` and `format` and answers 400 on other values.
 - Example app: `GET /` serves the shared Poli Page demo kit (`example-app/public/poli-demo/`, vendored) and `public/demo-manifest.json` lists the calls with the handlers' own SDK code, checked by a test. `POST /documents` also answers `id` and the thumbnails answer each image as `data` (was `base64Bytes`), as the kit reads them.
 - Example app: `GET /documents/{id}/descriptor` answers the descriptor as JSON, for the demo page's `fetch()`, which cannot follow the `302` of `GET /documents/{id}` to the presigned PDF URL (CORS).
