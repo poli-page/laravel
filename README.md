@@ -9,7 +9,7 @@
 [![Laravel](https://img.shields.io/badge/Laravel-12%20%7C%2013-blue?style=flat&logo=laravel&logoColor=ffffff)](https://laravel.com/)
 [![Phpstan](https://img.shields.io/badge/Phpstan-8-blue?style=flat&logo=php&logoColor=ffffff)](phpstan.neon)
 [![Deps](https://img.shields.io/badge/Deps-up%20to%20date-brightgreen?style=flat&logo=php&logoColor=ffffff)](https://github.com/poli-page/laravel/network/dependencies)
-[![Docs](https://img.shields.io/badge/Docs-online-brightgreen?style=flat&logo=readthedocs&logoColor=ffffff)](https://poli-page.github.io/laravel/)
+[![Docs](https://img.shields.io/badge/Docs-online-brightgreen?style=flat&logo=readthedocs&logoColor=ffffff)](https://poli-page.github.io/laravel/getting-started/install/)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat&logo=gnu&logoColor=ffffff)](LICENSE)
 
 > Render Poli Page documents as Laravel HTTP responses.
