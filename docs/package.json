@@ -6,7 +6,8 @@
   "scripts": {
     "build": "astro build",
     "dev": "astro dev",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "prebuild": "node src/preset/theme/check-stamp.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.2.0",
