@@ -36,10 +36,11 @@ Open `http://localhost:8000/`. It is the shared Poli Page demo explorer (vendore
 | 8b. `documents->proof(id)` | `GET /documents/{id}/proof` | The proof of the document's generation and its signed `jws`, as JSON. |
 | 8c. `documents->verify(sha256)` | `GET /documents/{id}/verify` | The stored documents whose PDF has this document's `sha256` (`409 DOCUMENT_HASH_UNAVAILABLE` when it has none). |
 | 9. Error handling | `GET /errors/not-found` | Renders `getting-started` with template `does-not-exist`. The package's error handler answers `404` with the error's `toPayload()` body: `code` (`TEMPLATE_NOT_FOUND`), `message`, `status` and `requestId`. |
+| 10. `auth->whoami()` | `GET /me` | The identity of the API key, its key and its organization, as JSON. |
 
 The render routes (`GET /render/pdf`, `GET /render/stream`, `POST /render/file`, `POST /documents`) take optional query parameters `project`, `template` and `name`, defaulting to `getting-started`, `welcome` and `SDK Demo`: `GET /render/pdf?template=does-not-exist` answers the `404 TEMPLATE_NOT_FOUND` payload, `GET /render/pdf?name=Ada` renders `data: { name: "Ada" }`. `GET /documents/{id}/thumbnails` takes `width` (64 to 1200, default 240) and `format` (`png`, `jpeg`, `webp`); other values answer `400` with a JSON body.
 
-`GET /me` answers `auth->whoami()`: the identity of the API key, its key and its organization, as JSON. `GET /render/preview` takes the same `project`, `template` and `name` as the other render routes.
+`GET /render/preview` takes the same `project`, `template` and `name` as the other render routes.
 
 ## Commands
 
