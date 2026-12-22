@@ -37,6 +37,8 @@ final class ExampleAppDemoTest extends TestCase
 
     private int $templateStatus = 200;
 
+    private ?string $documentSha256 = 'abc123';
+
     private string $storage = '';
 
     protected function setUp(): void
@@ -44,6 +46,7 @@ final class ExampleAppDemoTest extends TestCase
         parent::setUp();
         $this->apiCalls = [];
         $this->templateStatus = 200;
+        $this->documentSha256 = 'abc123';
     }
 
     protected function tearDown(): void
@@ -256,6 +259,63 @@ final class ExampleAppDemoTest extends TestCase
         $response->assertJsonPath('thumbnails.0.data', 'AAAA');
     }
 
+    public function test_the_render_preview_route_answers_the_html_preview(): void
+    {
+        $response = $this->send('GET', '/render/preview');
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'text/html; charset=utf-8');
+        self::assertSame('<div class="poli-page">SDK Demo</div>', $response->getContent());
+        self::assertSame(self::DEFAULT_WIRE, $this->bodyOf('/v1/preview'));
+    }
+
+    public function test_the_render_preview_route_passes_project_template_and_name_to_the_sdk(): void
+    {
+        $this->send('GET', '/render/preview?project=acme&template=invoice&name=Ada')->assertOk();
+
+        self::assertSame(['project' => 'acme', 'template' => 'invoice', 'data' => ['name' => 'Ada']], $this->bodyOf('/v1/preview'));
+    }
+
+    public function test_the_proof_route_answers_the_proof_and_its_jws_as_json(): void
+    {
+        $response = $this->send('GET', '/documents/doc_1/proof');
+
+        $response->assertOk();
+        $response->assertJsonPath('jws', 'aaa.bbb.ccc');
+        $response->assertJsonPath('proof.document.id', 'doc_1');
+        $response->assertJsonPath('proof.hashes.pdfSha256', 'abc123');
+    }
+
+    public function test_the_verify_route_verifies_the_hash_of_the_document(): void
+    {
+        $response = $this->send('GET', '/documents/doc_1/verify');
+
+        $response->assertOk();
+        $response->assertJsonPath('matches.0.documentId', 'doc_1');
+        self::assertSame(['sha256' => 'abc123'], $this->bodyOf('/v1/integrity/verify'));
+    }
+
+    public function test_the_verify_route_answers_409_when_the_document_has_no_hash(): void
+    {
+        $this->documentSha256 = null;
+
+        $response = $this->send('GET', '/documents/doc_1/verify');
+
+        $response->assertStatus(409);
+        $response->assertJson(['code' => 'DOCUMENT_HASH_UNAVAILABLE', 'status' => 409]);
+        self::assertSame(['GET /v1/documents/doc_1'], array_map(static fn (array $c): string => $c['method'].' '.$c['path'], $this->apiCalls));
+    }
+
+    public function test_the_me_route_answers_the_identity_of_the_api_key(): void
+    {
+        $response = $this->send('GET', '/me');
+
+        $response->assertOk();
+        $response->assertJsonPath('auth.mode', 'api-key');
+        $response->assertJsonPath('key.name', 'Billing service');
+        $response->assertJsonPath('org.slug', 'acme');
+    }
+
     public function test_the_manifest_names_the_framework_the_package_and_the_docs(): void
     {
         $manifest = self::manifest();
@@ -410,6 +470,36 @@ final class ExampleAppDemoTest extends TestCase
         $this->apiCalls[] = ['method' => $request->getMethod(), 'path' => $path, 'body' => is_array($decoded) ? $decoded : null];
         $json = ['Content-Type' => 'application/json'];
 
+        if ($path === '/v1/preview') {
+            return new Response(200, ['Content-Type' => 'text/html; charset=utf-8', 'X-Document-Page-Count' => '1'], '<div class="poli-page">SDK Demo</div>');
+        }
+        if ($path === '/v1/documents/doc_1/proof') {
+            return new Response(200, $json, (string) json_encode([
+                'jws' => 'aaa.bbb.ccc',
+                'proof' => [
+                    'iss' => 'https://api.poli.page', 'iat' => 1796380000, 'type' => 'poli-page.document-proof', 'version' => 1,
+                    'document' => [
+                        'id' => 'doc_1', 'organizationId' => 'org_1', 'projectId' => null, 'projectSlug' => 'getting-started',
+                        'templateSlug' => 'welcome', 'environment' => 'sandbox', 'createdAt' => '2026-01-01T00:00:00Z',
+                        'pageCount' => 1, 'sizeBytes' => 8, 'format' => 'A4', 'state' => 'available',
+                    ],
+                    'hashes' => ['pdfSha256' => 'abc123', 'dataSha256' => null, 'bundleHash' => null],
+                    'engineVersion' => null,
+                ],
+            ]));
+        }
+        if ($path === '/v1/integrity/verify') {
+            return new Response(200, $json, (string) json_encode(['matches' => [
+                ['documentId' => 'doc_1', 'projectSlug' => 'getting-started', 'templateSlug' => 'welcome', 'environment' => 'sandbox', 'createdAt' => '2026-01-01T00:00:00Z', 'state' => 'available'],
+            ]]));
+        }
+        if ($path === '/v1/me') {
+            return new Response(200, $json, (string) json_encode([
+                'auth' => ['mode' => 'api-key', 'keyType' => 'standard', 'environment' => 'sandbox', 'role' => null, 'expiresAt' => null, 'projects' => null, 'serviceAccount' => null],
+                'key' => ['id' => 'key_1', 'name' => 'Billing service', 'prefix' => 'pp_sandbox_', 'preview' => 'pp_sandbox_3f9a...d7e8', 'createdAt' => '2026-01-01T00:00:00Z', 'lastUsedAt' => null],
+                'org' => ['id' => 'org_1', 'slug' => 'acme', 'name' => 'Acme', 'tier' => 'pro', 'lifecycleStatus' => 'active'],
+            ]));
+        }
         if ($path === '/v1/render' || $path === '/v1/documents/doc_1') {
             if ($path === '/v1/render' && $this->templateStatus === 404) {
                 return new Response(404, $json, (string) json_encode(['code' => 'TEMPLATE_NOT_FOUND', 'message' => 'Template not found']));
@@ -421,6 +511,7 @@ final class ExampleAppDemoTest extends TestCase
                 'format' => 'A4', 'orientation' => 'portrait', 'locale' => null, 'pageCount' => 1, 'sizeBytes' => 8,
                 'createdAt' => '2026-01-01T00:00:00Z', 'metadata' => new stdClass,
                 'presignedPdfUrl' => 'https://files.test/doc_1.pdf', 'expiresAt' => '2026-01-02T00:00:00Z',
+                'sha256' => $this->documentSha256,
             ]));
         }
         if ($path === '/v1/documents/doc_1/thumbnails') {

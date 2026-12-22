@@ -26,15 +26,21 @@ Open `http://localhost:8000/`. It is the shared Poli Page demo explorer (vendore
 |---|---|---|
 | 1. `render->pdf()` | `GET /render/pdf` | Returns the welcome PDF as `application/pdf`. |
 | 2. `render->pdfStream()` | `GET /render/stream` | Same PDF but via PSR-7 stream + `StreamedResponse`. |
+| 2b. `render->preview()` | `GET /render/preview` | The paginated HTML preview, with no PDF and no stored document. |
 | 4. `render->document()` | `POST /documents` | Stores the document, returns descriptor JSON. |
 | 5. `documents->get(id)` | `GET /documents/{id}` | 302 to the presigned PDF URL. |
 | 5. `documents->get(id)` | `GET /documents/{id}/descriptor` | The same call as JSON (`presignedPdfUrl` included): what the demo page fetches, as it cannot follow the 302 across origins. |
 | 6. `documents->thumbnails(id)` | `GET /documents/{id}/thumbnails` | Page thumbnails as base64 JSON. |
 | 7. `documents->preview(id)` | `GET /documents/{id}/preview` | Stored document's HTML preview. |
 | 8. `documents->delete(id)` | `DELETE /documents/{id}` | Soft-delete, `204 No Content`. |
+| 8b. `documents->proof(id)` | `GET /documents/{id}/proof` | The proof of the document's generation and its signed `jws`, as JSON. |
+| 8c. `documents->verify(sha256)` | `GET /documents/{id}/verify` | The stored documents whose PDF has this document's `sha256` (`409 DOCUMENT_HASH_UNAVAILABLE` when it has none). |
 | 9. Error handling | `GET /errors/not-found` | Renders `getting-started` with template `does-not-exist`. The package's error handler answers `404` with the error's `toPayload()` body: `code` (`TEMPLATE_NOT_FOUND`), `message`, `status` and `requestId`. |
+| 10. `auth->whoami()` | `GET /me` | The identity of the API key, its key and its organization, as JSON. |
 
 The render routes (`GET /render/pdf`, `GET /render/stream`, `POST /render/file`, `POST /documents`) take optional query parameters `project`, `template` and `name`, defaulting to `getting-started`, `welcome` and `SDK Demo`: `GET /render/pdf?template=does-not-exist` answers the `404 TEMPLATE_NOT_FOUND` payload, `GET /render/pdf?name=Ada` renders `data: { name: "Ada" }`. `GET /documents/{id}/thumbnails` takes `width` (64 to 1200, default 240) and `format` (`png`, `jpeg`, `webp`); other values answer `400` with a JSON body.
+
+`GET /render/preview` takes the same `project`, `template` and `name` as the other render routes.
 
 ## Commands
 

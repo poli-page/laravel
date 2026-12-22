@@ -56,7 +56,7 @@ final class MockServer
     /**
      * Stops the server and returns what it recorded.
      *
-     * @return array{requests: list<array{method: string, target: string, authorization: ?string, idempotencyKey: ?string}>, problems: list<string>}
+     * @return array{requests: list<array{method: string, target: string, authorization: ?string, idempotencyKey: ?string, json: mixed}>, problems: list<string>}
      */
     public function stop(): array
     {
@@ -76,6 +76,7 @@ final class MockServer
                 'target' => $raw['target'],
                 'authorization' => is_string($raw['authorization'] ?? null) ? $raw['authorization'] : null,
                 'idempotencyKey' => is_string($raw['idempotencyKey'] ?? null) ? $raw['idempotencyKey'] : null,
+                'json' => $raw['json'] ?? null,
             ];
         }
         $problems = array_map(

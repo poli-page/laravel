@@ -88,6 +88,28 @@ final class DocumentController
         return new Response('', Response::HTTP_NO_CONTENT);
     }
 
+    /** Demo step 8b: documents->proof(id) — the signed proof of the document's generation. */
+    public function proof(string $id): JsonResponse
+    {
+        $result = PoliPage::documents()->proof($id);
+
+        return new JsonResponse(['proof' => $result->proof, 'jws' => $result->jws]);
+    }
+
+    /**
+     * Demo step 8c: documents->verify(sha256) — the stored documents whose PDF has the
+     * document's hash. A document stored before the API recorded hashes has none.
+     */
+    public function verify(string $id): JsonResponse
+    {
+        $sha256 = PoliPage::documents()->get($id)->sha256;
+        if ($sha256 === null) {
+            return new JsonResponse(['code' => 'DOCUMENT_HASH_UNAVAILABLE', 'message' => 'The document has no recorded hash.', 'status' => 409], 409);
+        }
+
+        return new JsonResponse(PoliPage::documents()->verify($sha256));
+    }
+
     /**
      * Demo step 9: error handling. Renders a template that does not exist; the
      * API answers 404 TEMPLATE_NOT_FOUND and the package's error handler turns

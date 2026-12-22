@@ -5,6 +5,8 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 ## [Unreleased]
 
 ### Changed
+- Depends on `poli-page/sdk` at `dev-main#72de9cdde7fcbcc3d43f0973f7f83926892cd06a` (the `composer.json` and the example app's; the commit is also recorded in the root `sdk.pin`) and passes the Poli Page API contract pinned in `api-contract.pin` (`v0.26.0-dev.1`), until the SDK releases the matching version. The contract's integration cases add `render.preview`, `documents.proof`, `documents.verify` and `auth.whoami`; the harness reads the `json` of an expected request body.
+- Example app: new routes `GET /render/preview` (`render->preview()`), `GET /documents/{id}/proof` (`documents->proof()`), `GET /documents/{id}/verify` (`documents->verify()` on the document's `sha256`, `409` when it has none) and `GET /me` (`auth->whoami()`), listed in `public/demo-manifest.json`.
 - Example app: the render routes take optional `project`, `template` and `name` query parameters; `GET /documents/{id}/thumbnails` takes `width` and `format` and answers 400 on other values.
 - Example app: `GET /` serves the shared Poli Page demo kit (`example-app/public/poli-demo/`, vendored) and `public/demo-manifest.json` lists the calls with the handlers' own SDK code, checked by a test. `POST /documents` also answers `id` and the thumbnails answer each image as `data` (was `base64Bytes`), as the kit reads them.
 - Example app: `GET /documents/{id}/descriptor` answers the descriptor as JSON, for the demo page's `fetch()`, which cannot follow the `302` of `GET /documents/{id}` to the presigned PDF URL (CORS).
