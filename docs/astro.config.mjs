@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 
 import { withTheme } from './src/preset/theme/with-theme.js';
+import { rehypeInlineCodeBreaks } from './src/preset/theme/inline-code-breaks.js';
 import {
   polipagePreset,
   enforcePageShape,
@@ -36,7 +37,7 @@ export default defineConfig({
     },
   },
   markdown: {
-    processor: unified({ remarkPlugins: lint }),
+    processor: unified({ remarkPlugins: lint, rehypePlugins: [rehypeInlineCodeBreaks] }),
   },
   integrations: [
     starlight(
@@ -49,6 +50,8 @@ export default defineConfig({
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
+    // No `rehypePlugins` here: `.mdx` pages inherit the processor's list, where Starlight and
+    // Expressive Code add their own plugins. A list given to mdx() would replace it.
     mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });
