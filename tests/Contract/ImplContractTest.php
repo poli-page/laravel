@@ -46,7 +46,7 @@ final class ImplContractTest extends TestCase
 
     private const EXPECT_FIELDS = ['status', 'location', 'contentType', 'json', 'requests'];
 
-    private const EXPECTED_REQUEST_FIELDS = ['method', 'path', 'auth', 'idempotencyKey'];
+    private const EXPECTED_REQUEST_FIELDS = ['method', 'path', 'auth', 'idempotencyKey', 'json'];
 
     /** @var array{cases: array<string, array{assoc: array<string, mixed>, responses: list<mixed>}>, skip: array<string, string>}|null */
     private static ?array $contract = null;
@@ -145,7 +145,7 @@ final class ImplContractTest extends TestCase
 
     /**
      * @param  list<mixed>  $expected
-     * @param  list<array{method: string, target: string, authorization: ?string, idempotencyKey: ?string}>  $actual
+     * @param  list<array{method: string, target: string, authorization: ?string, idempotencyKey: ?string, json: mixed}>  $actual
      */
     private function assertRequests(array $expected, array $actual): void
     {
@@ -168,6 +168,10 @@ final class ImplContractTest extends TestCase
                 'none' => self::assertNull($got['authorization'], $label.': no Authorization header'),
                 default => self::fail($label.': unknown auth '.json_encode($want['auth'] ?? null)),
             };
+
+            if (array_key_exists('json', $want)) {
+                self::assertSame(self::sortKeys($want['json']), self::sortKeys($got['json']), $label.': JSON body');
+            }
 
             $key = $got['idempotencyKey'];
             switch ($want['idempotencyKey'] ?? null) {

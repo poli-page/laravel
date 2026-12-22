@@ -37,6 +37,14 @@ final class RenderController
         return $this->factory->stream($stream, 'welcome-streamed.pdf');
     }
 
+    /** Demo step 2b: render->preview() — paginated HTML, no PDF and no stored document. */
+    public function preview(Request $request): Response
+    {
+        $preview = $this->poliPage->render->preview(self::input($request));
+
+        return $this->factory->preview($preview);
+    }
+
     /** Demo step 3: renderToFile() — stream the PDF straight to disk, memory-bounded. */
     public function renderFile(Request $request): JsonResponse
     {

@@ -33,6 +33,20 @@
       "code": "$stream = $this->poliPage->render->pdfStream(self::input($request));"
     },
     {
+      "id": "render-preview",
+      "group": "Render",
+      "label": "HTML preview",
+      "call": "render->preview()",
+      "method": "GET",
+      "route": "/render/preview",
+      "fields": [
+        "project",
+        "template",
+        "name"
+      ],
+      "code": "$preview = $this->poliPage->render->preview(self::input($request));"
+    },
+    {
       "id": "render-file",
       "group": "Render",
       "label": "PDF to a file",
@@ -98,6 +112,28 @@
       "code": "$thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: (int) $width, format: $format));"
     },
     {
+      "id": "proof",
+      "group": "Documents",
+      "label": "Proof of a document",
+      "call": "documents()->proof()",
+      "method": "GET",
+      "route": "/documents/{id}/proof",
+      "fields": [],
+      "needsDocument": true,
+      "code": "$result = PoliPage::documents()->proof($id);"
+    },
+    {
+      "id": "verify",
+      "group": "Documents",
+      "label": "Verify a document's hash",
+      "call": "documents()->verify()",
+      "method": "GET",
+      "route": "/documents/{id}/verify",
+      "fields": [],
+      "needsDocument": true,
+      "code": "return new JsonResponse(PoliPage::documents()->verify($sha256));"
+    },
+    {
       "id": "delete",
       "group": "Documents",
       "label": "Delete a document",
@@ -108,6 +144,16 @@
       "needsDocument": true,
       "deletesDocument": true,
       "code": "PoliPage::documents()->delete($id);"
+    },
+    {
+      "id": "whoami",
+      "group": "Documents",
+      "label": "Who am I",
+      "call": "auth->whoami()",
+      "method": "GET",
+      "route": "/me",
+      "fields": [],
+      "code": "return new JsonResponse($this->poliPage->auth->whoami());"
     },
     {
       "id": "not-found",
