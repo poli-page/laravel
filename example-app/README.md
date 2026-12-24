@@ -22,7 +22,7 @@ Open `http://localhost:8000/`. It is the shared Poli Page demo explorer (vendore
 
 ## Snippets
 
-`snippets/` holds the code the documentation site shows and the repository's README links to, laid out as in a Laravel app. These files are not part of this app: the package's `tests/Unit/DocsSnippetsTest.php` runs them.
+`snippets/` holds the code the documentation site shows and the repository's README links to, laid out as in a Laravel app. These files are not part of this app: the package's `tests/Unit/DocsSnippetsTest.php` runs them, and `tests/Unit/DocsSnippetsFeatureTest.php` runs the test the Testing page shows (`snippets/tests/`). The signatures of the API page (`snippets/api/`) are not run: `DocsSnippetsTest.php` compares them with `src/`.
 
 ## JSON routes (mirror SDK demo steps 1, 2, 4–9)
 

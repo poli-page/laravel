@@ -6,10 +6,19 @@ namespace PoliPage\Laravel\Tests\Unit;
 
 use App\Http\Controllers\GuardedInvoiceController;
 use App\Http\Controllers\InvoiceDocumentController;
+use App\Providers\AppServiceProvider;
 use App\Services\InvoiceRenderer;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
+use PhpParser\Node\Stmt\Class_;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
+use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\ParserFactory;
+use PhpParser\PrettyPrinter\Standard;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PoliPage\Exception\AuthenticationException;
 use PoliPage\Exception\ConnectionException;
@@ -25,7 +34,9 @@ use Throwable;
  * The code the docs show: `example-app/snippets/`. The docs pages embed these
  * files and README.md links to them, so none of those pages keeps a PHP fence
  * of its own. Each snippet runs here, against a local mock API where it calls
- * Poli Page.
+ * Poli Page. Two kinds are checked otherwise: the test of the Testing page runs
+ * as DocsSnippetsFeatureTest, and the signatures of the API page (`api/`) are
+ * compared with `src/`.
  */
 final class DocsSnippetsTest extends TestCase
 {
@@ -65,6 +76,9 @@ final class DocsSnippetsTest extends TestCase
             $docs.'concepts/responses.mdx',
             $docs.'getting-started/quick-start.mdx',
             $docs.'production/errors.mdx',
+            $docs.'production/observability.mdx',
+            $docs.'production/testing.mdx',
+            $docs.'reference/api.mdx',
         ] as $page) {
             yield $page => [$page];
         }
@@ -249,6 +263,60 @@ final class DocsSnippetsTest extends TestCase
         self::assertSame('/v1/documents/doc_1', $recording['requests'][0]['target']);
     }
 
+    public function test_the_observability_snippet_logs_a_retry_and_a_failure(): void
+    {
+        $mock = $this->pointSdkAt('[{"status": 503, "json": {"code": "INTERNAL_ERROR", "message": "Down."}},'
+            .' {"status": 400, "headers": {"x-request-id": "req_1"}, "json": {"code": "VALIDATION_ERROR", "message": "Refused."}}]');
+        $app = $this->app;
+        \assert($app !== null);
+        $app->make(Repository::class)->set('poli-page.retries', ['max_retries' => 1, 'delay_seconds' => 0]);
+        $app->register(AppServiceProvider::class);
+        $logged = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $log) use (&$logged): void {
+            // Laravel logs the uncaught exception too.
+            if (str_starts_with($log->message, 'Poli Page ')) {
+                $logged[] = [$log->level, $log->message, $log->context];
+            }
+        });
+        try {
+            $this->get('/invoices/INV-001')->assertStatus(400);
+        } finally {
+            $mock->stop();
+        }
+
+        self::assertEquals([
+            // The attempt about to be made.
+            ['warning', 'Poli Page retry', ['attempt' => 2, 'delayMs' => 0, 'code' => 'INTERNAL_ERROR']],
+            ['error', 'Poli Page error', ['code' => 'VALIDATION_ERROR', 'requestId' => 'req_1', 'message' => 'Refused.']],
+        ], $logged);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function apiSignatures(): iterable
+    {
+        foreach ([
+            'PoliPageServiceProvider.php',
+            'Facades/PoliPage.php',
+            'Http/PoliPageResponseFactory.php',
+            'Http/PoliPageExceptionRenderer.php',
+            'Events/PoliPageRetrying.php',
+            'Events/PoliPageErrored.php',
+        ] as $file) {
+            yield $file => [$file];
+        }
+    }
+
+    #[DataProvider('apiSignatures')]
+    public function test_an_api_signature_file_matches_the_source(string $file): void
+    {
+        self::assertSame(
+            self::publicSignatures(self::REPOSITORY.'/src/'.$file),
+            self::publicSignatures(self::SNIPPETS.'/api/'.$file),
+        );
+    }
+
     public function test_the_configuration_snippet_builds_the_client(): void
     {
         $snippet = require self::SNIPPETS.'/config/poli-page.php';
@@ -263,5 +331,32 @@ final class DocsSnippetsTest extends TestCase
 
         // The provider validates the config when it builds the client.
         self::assertInstanceOf(PoliPage::class, $app->make(PoliPage::class));
+    }
+
+    /**
+     * What a caller sees of a file's classes: each one's name and declaration,
+     * and its public methods without their bodies, with every name resolved.
+     */
+    private static function publicSignatures(string $path): string
+    {
+        $statements = (new ParserFactory)->createForHostVersion()->parse((string) file_get_contents($path));
+        self::assertNotNull($statements);
+        $statements = (new NodeTraverser(new NameResolver))->traverse($statements);
+        $classes = (new NodeFinder)->findInstanceOf($statements, Class_::class);
+        self::assertNotSame([], $classes, $path.' declares no class');
+
+        $signatures = '';
+        foreach ($classes as $class) {
+            $methods = array_values(array_filter($class->getMethods(), static fn ($method): bool => $method->isPublic()));
+            foreach ($methods as $method) {
+                $method->stmts = [];
+                $method->setAttribute('comments', []);
+            }
+            $class->stmts = $methods;
+            $class->setAttribute('comments', []);
+            $signatures .= $class->namespacedName."\n".(new Standard)->prettyPrint([$class])."\n";
+        }
+
+        return $signatures;
     }
 }
