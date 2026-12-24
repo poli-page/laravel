@@ -256,6 +256,8 @@ POLI_CONTRACT=/path/to/contract.json vendor/bin/phpunit --testsuite=contract
 
 Every `impl` case must pass, and without `POLI_CONTRACT` the integration cases fail.
 
+The same file checks that `example-app/public/demo-manifest.json` lists the contract's demo routes, with the contract's `check-consumer.py`, downloaded at the commit `api-contract.pin` names: that needs `python3` and network access.
+
 ## License
 
 Released under the [MIT License](LICENSE).

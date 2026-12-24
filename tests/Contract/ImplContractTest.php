@@ -7,8 +7,11 @@ namespace PoliPage\Laravel\Tests\Contract;
 use Composer\Autoload\ClassLoader;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -32,6 +35,10 @@ use Throwable;
  *
  * Every impl case must pass: `test_every_impl_case_passed` compares the ids
  * that passed with the contract's. Without POLI_CONTRACT the tests fail.
+ *
+ * The example app's demo manifest is checked against the contract's
+ * `implDemo` by the contract mirror's shared `check-consumer.py`, downloaded
+ * at the commit api-contract.pin names: that needs python3 and network access.
  */
 final class ImplContractTest extends TestCase
 {
@@ -128,6 +135,38 @@ final class ImplContractTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{list<array{call: string, method: string, route: string}>, int, string}>
+     */
+    public static function demoManifests(): iterable
+    {
+        yield 'the committed calls' => [[], 0, ''];
+        yield 'an extra demo route' => [
+            [['call' => 'render->pdf()', 'method' => 'GET', 'route' => '/render/extra']],
+            1,
+            'not in the contract: render->pdf() GET /render/extra',
+        ];
+    }
+
+    /**
+     * @param  list<array{call: string, method: string, route: string}>  $added
+     */
+    #[DataProvider('demoManifests')]
+    public function test_the_demo_manifest_lists_the_contracts_demo_routes(array $added, int $exitCode, string $problem): void
+    {
+        $manifest = json_decode((string) file_get_contents(self::EXAMPLE_APP.'/public/demo-manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($manifest);
+        $manifest['calls'] = [...self::list($manifest['calls'] ?? null, 'calls'), ...$added];
+        $path = $this->tempDir.'/demo-manifest.json';
+        file_put_contents($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+
+        $result = self::checkManifest($path);
+
+        $output = $result->output().$result->errorOutput();
+        self::assertSame($exitCode, $result->exitCode(), $output);
+        self::assertStringContainsString($problem, $output);
+    }
+
+    /**
      * @return iterable<string, array{array<string, mixed>, string, string}>
      */
     public static function wrongBodies(): iterable
@@ -188,6 +227,19 @@ final class ImplContractTest extends TestCase
         if (array_key_exists('requests', $expect)) {
             $this->assertRequests(self::list($expect['requests'], 'expect.requests'), $recording['requests']);
         }
+    }
+
+    /** The script's `manifest` command; it reads the contract from the POLI_CONTRACT it inherits. */
+    private static function checkManifest(string $manifest): ProcessResult
+    {
+        self::contract();
+        $commit = strtok((string) file_get_contents(__DIR__.'/../../api-contract.pin'), ' ');
+        $script = Http::retry(3, 1000)
+            ->get(sprintf('https://raw.githubusercontent.com/poli-page/api-contract/%s/check-consumer.py', $commit))
+            ->throw()
+            ->body();
+
+        return Process::input($script)->run(['python3', '-I', '-', 'manifest', $manifest]);
     }
 
     /**

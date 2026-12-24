@@ -224,14 +224,26 @@ final class ExampleAppDemoTest extends TestCase
         self::assertSame(realpath(self::EXAMPLE_APP.'/public/poli-demo/index.html'), $file->getFile()->getRealPath());
     }
 
-    public function test_getting_a_document_still_redirects_to_its_presigned_url(): void
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function redirectedAccepts(): iterable
     {
-        $this->send('GET', '/documents/doc_1')->assertRedirect('https://files.test/doc_1.pdf');
+        yield 'no Accept header' => [null];
+        yield 'a browser navigation' => ['text/html,application/xhtml+xml,*/*;q=0.8'];
     }
 
-    public function test_the_descriptor_route_answers_the_document_as_json_not_a_redirect(): void
+    #[DataProvider('redirectedAccepts')]
+    public function test_getting_a_document_redirects_to_its_presigned_url(?string $accept): void
     {
-        $response = $this->send('GET', '/documents/doc_1/descriptor');
+        $this->call('GET', '/documents/doc_1', server: ['HTTP_ACCEPT' => $accept])
+            ->assertRedirect('https://files.test/doc_1.pdf');
+    }
+
+    public function test_getting_a_document_answers_json_to_the_kits_fetch(): void
+    {
+        // What fetch() sends: the kit cannot follow the redirect across origins.
+        $response = $this->call('GET', '/documents/doc_1', server: ['HTTP_ACCEPT' => '*/*']);
 
         $response->assertOk();
         $response->assertJson([
@@ -346,8 +358,7 @@ final class ExampleAppDemoTest extends TestCase
                 $routes[] = $method.' /'.ltrim($route->uri(), '/');
             }
         }
-        // `GET /documents/{id}` is the SDK mirror's 302; the manifest lists its JSON twin `/descriptor`.
-        $routes = array_values(array_diff($routes, ['GET /', 'GET /documents/{id}']));
+        $routes = array_values(array_diff($routes, ['GET /']));
         $listed = array_map(static fn (array $call): string => $call['method'].' '.$call['route'], self::manifest()['calls']);
 
         self::assertEqualsCanonicalizing($routes, $listed);
