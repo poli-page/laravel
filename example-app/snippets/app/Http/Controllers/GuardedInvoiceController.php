@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use PoliPage\Exception\AuthenticationException;
 use PoliPage\Exception\BadRequestException;
 use PoliPage\Exception\ConnectionException;
+use PoliPage\Exception\InvalidResponseException;
 use PoliPage\Exception\RateLimitException;
 use PoliPage\Laravel\Http\PoliPageResponseFactory;
 use PoliPage\PoliPage;
@@ -22,7 +22,7 @@ class GuardedInvoiceController
         private readonly PoliPageResponseFactory $responses,
     ) {}
 
-    public function show(string $id): Response|RedirectResponse
+    public function show(string $id): Response
     {
         try {
             $pdf = $this->poliPage->render->pdf(new RenderInput(
@@ -31,12 +31,13 @@ class GuardedInvoiceController
                 data: ['invoiceNumber' => $id],
             ));
         } catch (AuthenticationException $e) {
+            report($e);
             abort(500, 'Poli Page credentials rejected.');
         } catch (RateLimitException $e) {
             return response('Try again shortly.', 503);
         } catch (BadRequestException $e) {
-            return back()->withErrors(['template' => $e->getMessage()]);
-        } catch (ConnectionException $e) {
+            return response($e->getMessage(), 422, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        } catch (ConnectionException|InvalidResponseException $e) {
             report($e);
             abort(502);
         } catch (PoliPageException $e) {

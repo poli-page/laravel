@@ -8,13 +8,18 @@ use App\Http\Controllers\GuardedInvoiceController;
 use App\Http\Controllers\InvoiceDocumentController;
 use App\Services\InvoiceRenderer;
 use Illuminate\Contracts\Config\Repository;
-use Illuminate\Foundation\Application;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Exceptions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PoliPage\Exception\AuthenticationException;
+use PoliPage\Exception\ConnectionException;
+use PoliPage\Exception\InvalidResponseException;
+use PoliPage\Exception\NotFoundException;
 use PoliPage\Laravel\Tests\PointsSdkAtMockApi;
 use PoliPage\Laravel\Tests\TestCase;
 use PoliPage\PoliPage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * The code the docs show: `example-app/snippets/`. The docs pages embed these
@@ -35,16 +40,6 @@ final class DocsSnippetsTest extends TestCase
     private const PDF = '%PDF-1.4 bytes';
 
     /**
-     * @param  Application  $app
-     */
-    protected function defineEnvironment($app): void
-    {
-        parent::defineEnvironment($app);
-        // The `web` group of the errors snippet's route encrypts its session cookie.
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
-    }
-
-    /**
      * @param  Router  $router
      */
     protected function defineRoutes($router): void
@@ -54,7 +49,7 @@ final class DocsSnippetsTest extends TestCase
         $router->get('/stored/{id}/pdf', [InvoiceDocumentController::class, 'pdf']);
         $router->get('/stored/{id}/preview', [InvoiceDocumentController::class, 'preview']);
         $router->get('/stored/{id}/download', [InvoiceDocumentController::class, 'download']);
-        $router->get('/guarded/{id}', [GuardedInvoiceController::class, 'show'])->middleware('web');
+        $router->get('/guarded/{id}', [GuardedInvoiceController::class, 'show']);
     }
 
     /**
@@ -161,7 +156,7 @@ final class DocsSnippetsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, int}>
+     * @return iterable<string, array{string, int, string, ?class-string<Throwable>}>
      */
     public static function guardedRenders(): iterable
     {
@@ -171,17 +166,32 @@ final class DocsSnippetsTest extends TestCase
             $code,
         );
 
-        yield 'a rendered PDF' => ['['.self::RENDERED.','.self::DOWNLOADED.']', 200];
-        yield 'authentication' => [$error(401, 'INVALID_API_KEY'), 500];
-        yield 'rate limit' => [$error(429, 'RATE_LIMIT_EXCEEDED'), 503];
-        yield 'rejected request' => [$error(400, 'VALIDATION_ERROR'), 302];
-        yield 'network' => ['[{"fault": "drop"}]', 502];
-        yield 'any other SDK error' => [$error(404, 'TEMPLATE_NOT_FOUND'), 500];
+        yield 'a rendered PDF' => ['['.self::RENDERED.','.self::DOWNLOADED.']', 200, self::PDF, null];
+        yield 'authentication' => [
+            $error(401, 'INVALID_API_KEY'), 500, 'Poli Page credentials rejected.', AuthenticationException::class,
+        ];
+        yield 'rate limit' => [$error(429, 'RATE_LIMIT_EXCEEDED'), 503, 'Try again shortly.', null];
+        yield 'rejected request' => [$error(400, 'VALIDATION_ERROR'), 422, 'Refused.', null];
+        yield 'network' => ['[{"fault": "drop"}]', 502, '', ConnectionException::class];
+        yield 'invalid response' => [
+            '[{"status": 200, "headers": {"content-type": "text/html"}, "text": "<html>Sign in</html>"}]',
+            502, '', InvalidResponseException::class,
+        ];
+        yield 'any other SDK error' => [$error(404, 'TEMPLATE_NOT_FOUND'), 500, '', NotFoundException::class];
     }
 
+    /**
+     * @param  string  $answer  the message the snippet aborts with, or else the body
+     * @param  ?class-string<Throwable>  $reported  what the snippet writes to the log
+     */
     #[DataProvider('guardedRenders')]
-    public function test_the_errors_snippet_answers_each_family(string $steps, int $status): void
-    {
+    public function test_the_errors_snippet_answers_each_family(
+        string $steps,
+        int $status,
+        string $answer,
+        ?string $reported,
+    ): void {
+        $exceptions = Exceptions::fake();
         $mock = $this->pointSdkAt($steps);
         try {
             $response = $this->get('/guarded/INV-001');
@@ -190,8 +200,16 @@ final class DocsSnippetsTest extends TestCase
         }
 
         $response->assertStatus($status);
-        if ($status === 302) {
-            $response->assertSessionHasErrors(['template' => 'Refused.']);
+        self::assertSame($answer, $response->exception?->getMessage() ?? $response->getContent());
+        // The API's message is not HTML: a browser must not read it as such.
+        if ($status === 422) {
+            $response->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+        }
+        if ($reported === null) {
+            $exceptions->assertNothingReported();
+        } else {
+            $exceptions->assertReported($reported);
+            $exceptions->assertReportedCount(1);
         }
     }
 
