@@ -17,23 +17,21 @@ final class DocumentController
 {
     public function __construct(private readonly PoliPageResponseFactory $factory) {}
 
-    /** Demo step 5: documents->get(id) — fresh descriptor + 302 to presigned URL. */
-    public function get(string $id): RedirectResponse
-    {
-        $descriptor = PoliPage::documents()->get($id);
-
-        return $this->factory->documentRedirect($descriptor);
-    }
-
     /**
-     * Demo step 5 for the demo page: the same `documents->get(id)` call answered as
-     * JSON. The page fetch()es its calls, and following the 302 to the presigned S3
-     * URL fails on CORS, so `GET /documents/{id}` keeps the redirect and the page
-     * reads the descriptor here, `presignedPdfUrl` included.
+     * Demo step 5: documents->get(id) — fresh descriptor + presigned URL. A client
+     * that sends no Accept header or asks for text/html (a browser navigation) gets
+     * a 302 to the presigned URL. Any other client, the demo page's fetch() among
+     * them (its Accept is a wildcard), gets the descriptor as JSON: following the
+     * redirect to the presigned S3 URL fails on CORS.
      */
-    public function descriptor(string $id): JsonResponse
+    public function get(Request $request, string $id): JsonResponse|RedirectResponse
     {
         $descriptor = PoliPage::documents()->get($id);
+
+        $accept = $request->header('Accept');
+        if ($accept === null || str_contains($accept, 'text/html')) {
+            return $this->factory->documentRedirect($descriptor);
+        }
 
         return new JsonResponse([
             'id' => $descriptor->documentId,

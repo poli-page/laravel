@@ -10,7 +10,8 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 - Example app: new routes `GET /render/preview` (`render->preview()`), `GET /documents/{id}/proof` (`documents->proof()`), `GET /documents/{id}/verify` (`documents->verify()` on the document's `sha256`, `409` when it has none) and `GET /me` (`auth->whoami()`), listed in `public/demo-manifest.json`.
 - Example app: the render routes take optional `project`, `template` and `name` query parameters; `GET /documents/{id}/thumbnails` takes `width` and `format` and answers 400 on other values.
 - Example app: `GET /` serves the shared Poli Page demo kit (`example-app/public/poli-demo/`, vendored) and `public/demo-manifest.json` lists the calls with the handlers' own SDK code, checked by a test. `POST /documents` also answers `id` and the thumbnails answer each image as `data` (was `base64Bytes`), as the kit reads them.
-- Example app: `GET /documents/{id}/descriptor` answers the descriptor as JSON, for the demo page's `fetch()`, which cannot follow the `302` of `GET /documents/{id}` to the presigned PDF URL (CORS).
+- Example app: `GET /documents/{id}` answers the descriptor as JSON to the demo page's `fetch()`, which cannot follow the `302` to the presigned PDF URL (CORS). It answers that `302` only to a client that sends no `Accept` header or asks for `text/html`, so `curl`, which sends `*/*`, gets the JSON.
+- The contract tests check `example-app/public/demo-manifest.json` against the demo routes of the API contract, with the contract's `check-consumer.py`.
 
 ## [0.17.0] - 2026-12-01
 
