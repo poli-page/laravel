@@ -103,7 +103,7 @@ A controller that renders a template and answers the PDF: [`InvoiceController.ph
 
 Every optional key is `null` by default and the SDK applies its own defaults. Override individual values through env vars or by editing the published config:
 
-The published file for a timeout, retries and Laravel's logger: [`config/poli-page.php`](https://github.com/poli-page/laravel/blob/main/example-app/snippets/config/poli-page.php).
+A published config that sets a timeout, retries and Laravel's logger: [`config/poli-page.php`](https://github.com/poli-page/laravel/blob/main/example-app/snippets/config/poli-page.php).
 
 ## API at a glance
 

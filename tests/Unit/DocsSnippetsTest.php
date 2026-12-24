@@ -8,6 +8,7 @@ use App\Http\Controllers\GuardedInvoiceController;
 use App\Http\Controllers\InvoiceDocumentController;
 use App\Services\InvoiceRenderer;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Foundation\Application;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PoliPage\Laravel\Tests\PointsSdkAtMockApi;
@@ -32,6 +33,16 @@ final class DocsSnippetsTest extends TestCase
     private const INVOICE = ['project' => 'billing', 'template' => 'invoice', 'data' => ['invoiceNumber' => 'INV-001']];
 
     private const PDF = '%PDF-1.4 bytes';
+
+    /**
+     * @param  Application  $app
+     */
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+        // The `web` group of the errors snippet's route encrypts its session cookie.
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
+    }
 
     /**
      * @param  Router  $router
@@ -88,12 +99,12 @@ final class DocsSnippetsTest extends TestCase
 
         yield 'quick start' => [
             '/invoices/INV-001', $rendered, 200,
-            'Content-Disposition', 'attachment; filename="invoice-INV-001.pdf"', self::PDF,
+            'Content-Disposition', 'attachment; filename=invoice-INV-001.pdf', self::PDF,
             [self::INVOICE, $download],
         ];
         yield 'streamed PDF' => [
             '/stored/INV-001/pdf', $rendered, 200,
-            'Content-Disposition', 'inline; filename="invoice-INV-001.pdf"', self::PDF,
+            'Content-Disposition', 'inline; filename=invoice-INV-001.pdf', self::PDF,
             [self::INVOICE, $download],
         ];
         yield 'HTML preview' => [
@@ -110,6 +121,7 @@ final class DocsSnippetsTest extends TestCase
     }
 
     /**
+     * @param  non-empty-string  $value  how the header starts
      * @param  ?string  $body  null when the answer's body does not matter
      * @param  list<string|array<string, mixed>>  $sent  per request, its JSON body, or its path when it has none
      */
