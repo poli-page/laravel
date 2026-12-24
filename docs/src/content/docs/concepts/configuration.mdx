@@ -3,7 +3,8 @@ title: Configuration
 description: Every option of config/poli-page.php, its default and its valid range, and how to bind your own HTTP client and logger.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Code } from '@astrojs/starlight/components';
+import config from '@example-app/snippets/config/poli-page.php?raw';
 
 You configure the package in `config/poli-page.php`, which you publish with `php artisan vendor:publish --tag=poli-page-config`. The package merges its own defaults under the `poli-page` key, so an unpublished config still works with `POLI_PAGE_API_KEY` set.
 
@@ -42,25 +43,7 @@ Setting `on_retry` or `on_error` turns the matching Laravel event off: no `PoliP
 
 ## Example
 
-```php
-// config/poli-page.php
-return [
-    'api_key' => env('POLI_PAGE_API_KEY'),
-    'base_url' => env('POLI_PAGE_BASE_URL'),
-    'timeout' => env('POLI_PAGE_TIMEOUT', 30),
-    'retries' => [
-        'max_retries' => env('POLI_PAGE_RETRY_MAX_RETRIES', 3),
-        'delay_seconds' => env('POLI_PAGE_RETRY_DELAY_SECONDS'),
-    ],
-    'http_client' => null,
-    'request_factory' => null,
-    'stream_factory' => null,
-    'logger' => 'log',
-    'on_retry' => null,
-    'on_error' => null,
-    'error_handler' => env('POLI_PAGE_ERROR_HANDLER', true),
-];
-```
+<Code code={config} lang="php" title="config/poli-page.php" />
 
 Here `'log'` is the container key of Laravel's PSR-3 logger.
 

@@ -19,6 +19,9 @@ import { canonicalSlugsNoHome } from './src/lint/canonical-slugs-no-home.js';
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
+// Pages embed their code from the example app's files: `@example-app/…?raw`.
+const exampleAppRoot = fileURLToPath(new URL('../example-app', import.meta.url));
+
 // The page-set lint, with the integration profile (the preset's canonical-slugs
 // lint minus its `index.mdx` requirement: the site has no home page). It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
@@ -33,7 +36,7 @@ export default defineConfig({
   redirects: { '/': '/laravel/getting-started/install/' },
   vite: {
     resolve: {
-      alias: { '@preset': presetRoot },
+      alias: { '@preset': presetRoot, '@example-app': exampleAppRoot },
     },
   },
   markdown: {

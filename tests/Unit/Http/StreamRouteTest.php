@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace PoliPage\Laravel\Tests\Unit\Http;
 
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PoliPage\Laravel\Http\PoliPageResponseFactory;
-use PoliPage\Laravel\Tests\Contract\MockServer;
+use PoliPage\Laravel\Tests\PointsSdkAtMockApi;
 use PoliPage\Laravel\Tests\TestCase;
 use PoliPage\PoliPage;
 use PoliPage\RenderInput;
@@ -21,6 +20,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class StreamRouteTest extends TestCase
 {
+    use PointsSdkAtMockApi;
+
     /**
      * @param  Router  $router
      */
@@ -42,12 +43,6 @@ final class StreamRouteTest extends TestCase
      */
     public static function failures(): iterable
     {
-        $rendered = '{"status": 200, "json": {"documentId": "doc_1", "presignedPdfUrl": "{{mock}}/storage/doc_1.pdf",'
-            .' "environment": "sandbox", "pageCount": 1, "sizeBytes": 10, "expiresAt": "2026-09-29T10:00:22.000Z",'
-            .' "createdAt": "2026-09-29T09:45:22.000Z", "format": "A4", "orientation": "portrait", "locale": "en-US",'
-            .' "organizationId": "org_1", "projectId": "p", "projectSlug": "getting-started", "templateId": "t",'
-            .' "templateSlug": "welcome", "apiKeyId": "k", "metadata": {}, "diagnostics": []}}';
-
         yield 'render 404' => [
             '[{"status": 404, "headers": {"x-request-id": "req_404"}, "json": {"error": "TEMPLATE_NOT_FOUND", "detail": "Template not found.", "requestId": "req_404"}}]',
             404,
@@ -59,12 +54,12 @@ final class StreamRouteTest extends TestCase
             ['code' => 'network_error', 'message' => 'Network request failed', 'status' => 503, 'requestId' => null],
         ];
         yield 'download network error' => [
-            '['.$rendered.', {"fault": "drop"}]',
+            '['.self::RENDERED.', {"fault": "drop"}]',
             500,
             ['code' => 'DOWNLOAD_FAILED', 'message' => 'Failed to download PDF: network error', 'status' => null, 'requestId' => null],
         ];
         yield 'download 403' => [
-            '['.$rendered.', {"status": 403, "text": "AccessDenied"}]',
+            '['.self::RENDERED.', {"status": 403, "text": "AccessDenied"}]',
             403,
             ['code' => 'DOWNLOAD_FAILED', 'message' => 'Failed to download PDF: HTTP 403', 'status' => 403, 'requestId' => null],
         ];
@@ -91,12 +86,7 @@ final class StreamRouteTest extends TestCase
 
     public function test_a_render_streams_the_pdf(): void
     {
-        $mock = $this->pointSdkAt('[{"status": 200, "json": {"documentId": "doc_1", "presignedPdfUrl": "{{mock}}/storage/doc_1.pdf",'
-            .' "environment": "sandbox", "pageCount": 1, "sizeBytes": 10, "expiresAt": "2026-09-29T10:00:22.000Z",'
-            .' "createdAt": "2026-09-29T09:45:22.000Z", "format": "A4", "orientation": "portrait", "locale": "en-US",'
-            .' "organizationId": "org_1", "projectId": "p", "projectSlug": "getting-started", "templateId": "t",'
-            .' "templateSlug": "welcome", "apiKeyId": "k", "metadata": {}, "diagnostics": []}},'
-            .' {"status": 200, "headers": {"content-type": "application/pdf"}, "text": "%PDF-1.4 bytes"}]');
+        $mock = $this->pointSdkAt('['.self::RENDERED.','.self::DOWNLOADED.']');
         try {
             $response = $this->get('/stream');
             $body = $response->streamedContent();
@@ -107,21 +97,5 @@ final class StreamRouteTest extends TestCase
         $response->assertStatus(200);
         self::assertSame('application/pdf', $response->headers->get('Content-Type'));
         self::assertSame('%PDF-1.4 bytes', $body);
-    }
-
-    private function pointSdkAt(string $steps): MockServer
-    {
-        $decoded = json_decode($steps, false, 512, JSON_THROW_ON_ERROR);
-        self::assertIsArray($decoded);
-        $mock = new MockServer(array_values($decoded));
-        $app = $this->app;
-        \assert($app !== null);
-        $config = $app->make(Repository::class);
-        $config->set('poli-page.base_url', $mock->origin);
-        // One attempt per call: the retry policy is the SDK's, tested there.
-        $config->set('poli-page.retries.max_retries', 0);
-        $app->forgetInstance(PoliPage::class);
-
-        return $mock;
     }
 }

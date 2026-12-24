@@ -36,15 +36,21 @@ use Throwable;
  * Every impl case must pass: `test_every_impl_case_passed` compares the ids
  * that passed with the contract's. Without POLI_CONTRACT the tests fail.
  *
- * The example app's demo manifest is checked against the contract's
- * `implDemo` by the contract mirror's shared `check-consumer.py`, downloaded
- * at the commit api-contract.pin names: that needs python3 and network access.
+ * The contract mirror's shared `check-consumer.py`, downloaded at the commit
+ * api-contract.pin names, checks the example app's demo manifest against the
+ * contract's `implDemo` (`manifest`), and that README.md and the docs site name
+ * every `implDemo` route, with a CHANGELOG entry when the pin moved since the
+ * last release (`docs`): that needs python3, git and network access.
  */
 final class ImplContractTest extends TestCase
 {
     use RestoresGlobalHandlers;
 
-    private const EXAMPLE_APP = __DIR__.'/../../example-app';
+    private const REPOSITORY = __DIR__.'/../..';
+
+    private const REPOSITORY_URL = 'https://github.com/poli-page/laravel';
+
+    private const EXAMPLE_APP = self::REPOSITORY.'/example-app';
 
     private const FORMAT_VERSION = 4;
 
@@ -159,11 +165,44 @@ final class ImplContractTest extends TestCase
         $path = $this->tempDir.'/demo-manifest.json';
         file_put_contents($path, json_encode($manifest, JSON_THROW_ON_ERROR));
 
-        $result = self::checkManifest($path);
+        self::contract();
+        $result = self::checkConsumer(['manifest', $path]);
 
         $output = $result->output().$result->errorOutput();
         self::assertSame($exitCode, $result->exitCode(), $output);
         self::assertStringContainsString($problem, $output);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, array{method: string, path: string}>, int, string}>
+     */
+    public static function documentedRoutes(): iterable
+    {
+        yield 'the contract\'s demo routes' => [[], 0, ''];
+        yield 'an undocumented demo route' => [
+            ['left.behind' => ['method' => 'GET', 'path' => '/left/behind']],
+            1,
+            "README.md: GET /left/behind is not documented\n"
+            ."docs/src/content/docs: GET /left/behind is not documented\n",
+        ];
+    }
+
+    /**
+     * @param  array<string, array{method: string, path: string}>  $added
+     */
+    #[DataProvider('documentedRoutes')]
+    public function test_the_readme_and_the_docs_name_every_demo_route(array $added, int $exitCode, string $problems): void
+    {
+        self::contract();
+        $contract = self::object(json_decode((string) file_get_contents((string) getenv('POLI_CONTRACT')), true, 512, JSON_THROW_ON_ERROR), 'contract');
+        $contract['implDemo'] = [...self::object($contract['implDemo'] ?? null, 'implDemo'), ...$added];
+        $path = $this->tempDir.'/contract.json';
+        file_put_contents($path, json_encode($contract, JSON_THROW_ON_ERROR));
+
+        $result = self::checkConsumer(['docs'], ['POLI_CONTRACT' => $path, 'GIT_DIR' => $this->releaseHistory()]);
+
+        self::assertSame($problems, $result->output(), $result->errorOutput());
+        self::assertSame($exitCode, $result->exitCode(), $result->errorOutput());
     }
 
     /**
@@ -229,17 +268,40 @@ final class ImplContractTest extends TestCase
         }
     }
 
-    /** The script's `manifest` command; it reads the contract from the POLI_CONTRACT it inherits. */
-    private static function checkManifest(string $manifest): ProcessResult
+    /**
+     * Runs the script from the repository's root; it reads the contract from the
+     * POLI_CONTRACT it inherits, unless `$env` names another.
+     *
+     * @param  list<string>  $arguments
+     * @param  array<string, string>  $env
+     */
+    private static function checkConsumer(array $arguments, array $env = []): ProcessResult
     {
-        self::contract();
-        $commit = strtok((string) file_get_contents(__DIR__.'/../../api-contract.pin'), ' ');
+        $commit = strtok((string) file_get_contents(self::REPOSITORY.'/api-contract.pin'), ' ');
         $script = Http::retry(3, 1000)
             ->get(sprintf('https://raw.githubusercontent.com/poli-page/api-contract/%s/check-consumer.py', $commit))
             ->throw()
             ->body();
 
-        return Process::input($script)->run(['python3', '-I', '-', 'manifest', $manifest]);
+        return Process::path(self::REPOSITORY)->env($env)->input($script)->run(['python3', '-I', '-', ...$arguments]);
+    }
+
+    /**
+     * The git directory `check-consumer.py docs` reads the release tags from: the
+     * repository's own, unless it is shallow, as CI's checkout is; then that of a
+     * full clone.
+     */
+    private function releaseHistory(): string
+    {
+        $answer = Process::path(self::REPOSITORY)->run(['git', 'rev-parse', '--is-shallow-repository', '--absolute-git-dir'])->throw()->output();
+        [$shallow, $gitDir] = explode("\n", trim($answer));
+        if ($shallow === 'false') {
+            return $gitDir;
+        }
+        $clone = $this->tempDir.'/history';
+        Process::timeout(120)->run(['git', 'clone', '--quiet', '--no-checkout', self::REPOSITORY_URL, $clone])->throw();
+
+        return $clone.'/.git';
     }
 
     /**
@@ -420,7 +482,7 @@ final class ImplContractTest extends TestCase
      */
     private static function discoveredPackages(): array
     {
-        $composer = json_decode((string) file_get_contents(__DIR__.'/../../composer.json'), true, 512, JSON_THROW_ON_ERROR);
+        $composer = json_decode((string) file_get_contents(self::REPOSITORY.'/composer.json'), true, 512, JSON_THROW_ON_ERROR);
         $laravel = is_array($composer) ? ($composer['extra']['laravel'] ?? null) : null;
         if (! is_array($laravel) || ! is_array($laravel['providers'] ?? null) || ! is_array($laravel['aliases'] ?? null)) {
             throw new RuntimeException('composer.json has no extra.laravel providers and aliases');

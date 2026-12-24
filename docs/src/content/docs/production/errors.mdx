@@ -3,6 +3,9 @@ title: Errors
 description: How SDK errors reach a Laravel app, what the built-in error handler answers, and how to handle them yourself.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import controller from '@example-app/snippets/app/Http/Controllers/GuardedInvoiceController.php?raw';
+
 Every failure the SDK throws is a `PoliPage\PoliPageException`, with an `errorCode`, an optional `status` and an optional `requestId`. The package registers an error handler on Laravel's exception handler, so an exception your code does not catch becomes a JSON answer instead of a generic `500`.
 
 ## The error
@@ -49,30 +52,7 @@ or set `'error_handler' => false` in `config/poli-page.php`. Without the handler
 
 ## Example
 
-```php
-// app/Http/Controllers/InvoiceController.php
-use PoliPage\Exception\AuthenticationException;
-use PoliPage\Exception\BadRequestException;
-use PoliPage\Exception\ConnectionException;
-use PoliPage\Exception\RateLimitException;
-use PoliPage\PoliPageException;
-
-try {
-    $pdf = $this->poliPage->render->pdf($input);
-} catch (AuthenticationException $e) {
-    abort(500, 'Poli Page credentials rejected.');
-} catch (RateLimitException $e) {
-    return response('Try again shortly.', 503);
-} catch (BadRequestException $e) {
-    return back()->withErrors(['template' => $e->getMessage()]);
-} catch (ConnectionException $e) {
-    report($e);
-    abort(502);
-} catch (PoliPageException $e) {
-    report($e);
-    abort(500);
-}
-```
+<Code code={controller} lang="php" title="app/Http/Controllers/GuardedInvoiceController.php" />
 
 ## See also
 

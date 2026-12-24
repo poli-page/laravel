@@ -53,6 +53,7 @@
     },
     "autoload-dev": {
         "psr-4": {
+            "App\\": "example-app/snippets/app/",
             "PoliPage\\Laravel\\Tests\\": "tests/"
         }
     },

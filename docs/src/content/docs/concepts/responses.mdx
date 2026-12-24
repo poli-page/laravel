@@ -3,6 +3,9 @@ title: Responses
 description: Answer PDFs, streamed PDFs, HTML previews and document redirects from Laravel routes with PoliPageResponseFactory.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import controller from '@example-app/snippets/app/Http/Controllers/InvoiceDocumentController.php?raw';
+
 `PoliPage\Laravel\Http\PoliPageResponseFactory` builds the HTTP answers for the four things a route returns: PDF bytes, a streamed PDF, an HTML preview of a stored document, and a redirect to a stored document. Inject it, or resolve it from the container: it is a singleton.
 
 Every response sets `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
@@ -34,46 +37,7 @@ The factory reads the first chunk before it returns, so a render or download err
 
 ## Example
 
-```php
-// app/Http/Controllers/InvoiceController.php
-namespace App\Http\Controllers;
-
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Response;
-use PoliPage\Laravel\Http\PoliPageResponseFactory;
-use PoliPage\PoliPage;
-use PoliPage\RenderInput;
-use Symfony\Component\HttpFoundation\StreamedResponse;
-
-class InvoiceController
-{
-    public function __construct(
-        private readonly PoliPage $poliPage,
-        private readonly PoliPageResponseFactory $responses,
-    ) {}
-
-    public function pdf(string $id): StreamedResponse
-    {
-        $stream = $this->poliPage->render->pdfStream(new RenderInput(
-            project: 'billing',
-            template: 'invoice',
-            data: ['invoiceNumber' => $id],
-        ));
-
-        return $this->responses->stream($stream, "invoice-{$id}.pdf", inline: true);
-    }
-
-    public function preview(string $documentId): Response
-    {
-        return $this->responses->preview($this->poliPage->documents->preview($documentId));
-    }
-
-    public function download(string $documentId): RedirectResponse
-    {
-        return $this->responses->documentRedirect($this->poliPage->documents->get($documentId));
-    }
-}
-```
+<Code code={controller} lang="php" title="app/Http/Controllers/InvoiceDocumentController.php" />
 
 ## See also
 
