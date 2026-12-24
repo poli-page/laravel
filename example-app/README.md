@@ -27,10 +27,10 @@ Open `http://localhost:8000/`. It is the shared Poli Page demo explorer (vendore
 | 1. `render->pdf()` | `GET /render/pdf` | Returns the welcome PDF as `application/pdf`. |
 | 2. `render->pdfStream()` | `GET /render/stream` | Same PDF but via PSR-7 stream + `StreamedResponse`. |
 | 2b. `render->preview()` | `GET /render/preview` | The paginated HTML preview, with no PDF and no stored document. |
-| 4. `render->document()` | `POST /documents` | Stores the document, returns descriptor JSON. |
+| 4. `render->document()` | `POST /documents` | Stores the document, returns its descriptor as JSON (every field, plus `id`). |
 | 5. `documents->get(id)` | `GET /documents/{id}` | 302 to the presigned PDF URL. |
 | 5. `documents->get(id)` | `GET /documents/{id}/descriptor` | The same call as JSON (`presignedPdfUrl` included): what the demo page fetches, as it cannot follow the 302 across origins. |
-| 6. `documents->thumbnails(id)` | `GET /documents/{id}/thumbnails` | Page thumbnails as base64 JSON. |
+| 6. `documents->thumbnails(id)` | `GET /documents/{id}/thumbnails` | Page thumbnails, as a JSON array with each image in base64 under `data`. |
 | 7. `documents->preview(id)` | `GET /documents/{id}/preview` | Stored document's HTML preview. |
 | 8. `documents->delete(id)` | `DELETE /documents/{id}` | Soft-delete, `204 No Content`. |
 | 8b. `documents->proof(id)` | `GET /documents/{id}/proof` | The proof of the document's generation and its signed `jws`, as JSON. |
