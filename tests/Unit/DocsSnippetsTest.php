@@ -8,6 +8,7 @@ use App\Http\Controllers\GuardedInvoiceController;
 use App\Http\Controllers\InvoiceDocumentController;
 use App\Providers\AppServiceProvider;
 use App\Services\InvoiceRenderer;
+use DG\BypassFinals;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Routing\Router;
@@ -311,10 +312,12 @@ final class DocsSnippetsTest extends TestCase
     #[DataProvider('apiSignatures')]
     public function test_an_api_signature_file_matches_the_source(string $file): void
     {
-        self::assertSame(
-            self::publicSignatures(self::REPOSITORY.'/src/'.$file),
-            self::publicSignatures(self::SNIPPETS.'/api/'.$file),
-        );
+        $source = self::publicSignatures(self::REPOSITORY.'/src/'.$file);
+
+        // Every class of the API page is final: a read that loses the keyword
+        // would compare nothing.
+        self::assertStringContainsString('final ', $source);
+        self::assertSame($source, self::publicSignatures(self::SNIPPETS.'/api/'.$file));
     }
 
     public function test_the_configuration_snippet_builds_the_client(): void
@@ -339,7 +342,15 @@ final class DocsSnippetsTest extends TestCase
      */
     private static function publicSignatures(string $path): string
     {
-        $statements = (new ParserFactory)->createForHostVersion()->parse((string) file_get_contents($path));
+        // BypassFinals (tests/bootstrap.php) drops `final` and `readonly` from
+        // what the `file` wrapper reads: read past it, then put it back.
+        stream_wrapper_restore('file');
+        try {
+            $code = (string) file_get_contents($path);
+        } finally {
+            BypassFinals::enable();
+        }
+        $statements = (new ParserFactory)->createForHostVersion()->parse($code);
         self::assertNotNull($statements);
         $statements = (new NodeTraverser(new NameResolver))->traverse($statements);
         $classes = (new NodeFinder)->findInstanceOf($statements, Class_::class);
