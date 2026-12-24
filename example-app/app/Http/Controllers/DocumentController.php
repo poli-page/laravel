@@ -60,16 +60,7 @@ final class DocumentController
 
         $thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: (int) $width, format: $format));
 
-        return new JsonResponse([
-            'count' => count($thumbnails),
-            'thumbnails' => array_map(static fn ($t): array => [
-                'page' => $t->page,
-                'width' => $t->width,
-                'height' => $t->height,
-                'contentType' => $t->contentType,
-                'data' => $t->data,
-            ], $thumbnails),
-        ]);
+        return new JsonResponse($thumbnails);
     }
 
     /** Demo step 7: documents->preview(id). */

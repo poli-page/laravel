@@ -254,7 +254,7 @@ composer ci            # Pint, PHPStan and the unit tests
 POLI_CONTRACT=/path/to/contract.json vendor/bin/phpunit --testsuite=contract
 ```
 
-Without `POLI_CONTRACT` the suite is skipped (it fails when `CI` is set). A case that must fail for now goes in `tests/contract-skip.json` with its reason.
+Every `impl` case must pass, and without `POLI_CONTRACT` the integration cases fail.
 
 ## License
 

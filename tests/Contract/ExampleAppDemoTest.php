@@ -151,7 +151,7 @@ final class ExampleAppDemoTest extends TestCase
         $response = $this->send('GET', '/documents/doc_1/thumbnails');
 
         $response->assertSuccessful();
-        $response->assertJsonPath('count', 1);
+        $response->assertJsonCount(1);
         self::assertSame(['thumbnails' => ['width' => 240]], $this->thumbnailsBody());
     }
 
@@ -249,6 +249,8 @@ final class ExampleAppDemoTest extends TestCase
 
         $response->assertSuccessful();
         $response->assertJson(['id' => 'doc_1', 'documentId' => 'doc_1']);
+        // No metadata stays a JSON object, as the API sends it.
+        self::assertStringContainsString('"metadata":{}', (string) $response->getContent());
     }
 
     public function test_thumbnails_answer_the_image_bytes_under_data_for_the_kit(): void
@@ -256,7 +258,7 @@ final class ExampleAppDemoTest extends TestCase
         $response = $this->send('GET', '/documents/doc_1/thumbnails');
 
         $response->assertSuccessful();
-        $response->assertJsonPath('thumbnails.0.data', 'AAAA');
+        $response->assertJsonPath('0.data', 'AAAA');
     }
 
     public function test_the_render_preview_route_answers_the_html_preview(): void

@@ -66,14 +66,11 @@ final class RenderController
     {
         $descriptor = $this->poliPage->render->document(self::input($request));
 
+        // Every public field of the descriptor, plus the `id` the demo page reads.
         return new JsonResponse([
             'id' => $descriptor->documentId,
-            'documentId' => $descriptor->documentId,
-            'pageCount' => $descriptor->pageCount,
-            'sizeBytes' => $descriptor->sizeBytes,
-            'environment' => $descriptor->environment,
-            'expiresAt' => $descriptor->expiresAt,
-            'presignedPdfUrl' => $descriptor->presignedPdfUrl,
+            ...get_object_vars($descriptor),
+            'metadata' => (object) $descriptor->metadata->toArray(),
         ]);
     }
 
