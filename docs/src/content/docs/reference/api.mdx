@@ -3,15 +3,19 @@ title: API
 description: Every public class, config option and Artisan command of poli-page/laravel, with signatures and exact behavior.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import serviceProvider from '@example-app/snippets/api/PoliPageServiceProvider.php?raw';
+import facade from '@example-app/snippets/api/Facades/PoliPage.php?raw';
+import responseFactory from '@example-app/snippets/api/Http/PoliPageResponseFactory.php?raw';
+import exceptionRenderer from '@example-app/snippets/api/Http/PoliPageExceptionRenderer.php?raw';
+import retrying from '@example-app/snippets/api/Events/PoliPageRetrying.php?raw';
+import errored from '@example-app/snippets/api/Events/PoliPageErrored.php?raw';
+
 This page lists everything `poli-page/laravel` adds to a Laravel app, in the order a request meets it. The SDK types it hands you, `PoliPage\PoliPage`, `Render`, `Documents` and `PoliPageException`, are documented in the [SDK reference](../sdk/).
 
 ## PoliPageServiceProvider
 
-```php
-namespace PoliPage\Laravel;
-
-final class PoliPageServiceProvider extends ServiceProvider
-```
+<Code code={serviceProvider} lang="php" />
 
 Auto-discovered through `extra.laravel.providers` in `composer.json`.
 
@@ -24,31 +28,13 @@ Auto-discovered through `extra.laravel.providers` in `composer.json`.
 
 ## PoliPage (facade)
 
-```php
-namespace PoliPage\Laravel\Facades;
-
-final class PoliPage extends Facade
-{
-    public static function render(): Render;
-    public static function documents(): Documents;
-}
-```
+<Code code={facade} lang="php" />
 
 The facade accessor is `PoliPage\PoliPage`, and the alias `PoliPage` is registered by auto-discovery. `render()` and `documents()` return the client's `render` and `documents` properties.
 
 ## PoliPageResponseFactory
 
-```php
-namespace PoliPage\Laravel\Http;
-
-final class PoliPageResponseFactory
-{
-    public function bytes(string $pdf, string $filename = 'document.pdf', bool $inline = false): Response;
-    public function stream(StreamInterface $stream, string $filename = 'document.pdf', bool $inline = false): StreamedResponse;
-    public function preview(DocumentPreviewResult $preview): Response;
-    public function documentRedirect(DocumentDescriptor $doc): RedirectResponse;
-}
-```
+<Code code={responseFactory} lang="php" />
 
 - `bytes()` answers `200` with `Content-Type`, `Content-Length`, `Content-Disposition`, `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
 - `stream()` rewinds a seekable stream and reads its first 8192 bytes before it returns, so a download error is thrown before any header is sent. It then sends the rest in 8192-byte chunks, flushing after each. `Content-Length` is set only when the stream reports a size.
@@ -59,32 +45,15 @@ The filename rules are on [Responses](../../concepts/responses/).
 
 ## PoliPageExceptionRenderer
 
-```php
-namespace PoliPage\Laravel\Http;
-
-final class PoliPageExceptionRenderer
-{
-    public function __invoke(PoliPageException $exception): JsonResponse;
-}
-```
+<Code code={exceptionRenderer} lang="php" />
 
 Answers `$exception->toPayload()` as JSON with the payload's `status`, or `500` when it is `null`. The provider registers it on Laravel's exception handler unless `error_handler` is false. The statuses are on [Errors](../../production/errors/).
 
 ## Events
 
-```php
-namespace PoliPage\Laravel\Events;
+<Code code={retrying} lang="php" />
 
-final readonly class PoliPageRetrying
-{
-    public function __construct(public RetryEvent $sdkEvent) {}
-}
-
-final readonly class PoliPageErrored
-{
-    public function __construct(public PoliPageException $exception) {}
-}
-```
+<Code code={errored} lang="php" />
 
 Dispatched by the default `on_retry` and `on_error` bridges. See [Observability](../../production/observability/).
 
