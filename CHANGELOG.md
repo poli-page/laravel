@@ -4,7 +4,11 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 
 ## [Unreleased]
 
+### Added
+- The README and the docs site's Quick start page list the example app's routes, and the contract test runs `check-consumer.py docs`: every `implDemo` route documented, and a `CHANGELOG.md` entry when `api-contract.pin` moved since the last release.
+
 ### Changed
+- Docs: the Quick start, Client access, Configuration, Responses and Errors pages show code from the files of `example-app/snippets/`, which the unit tests run, and the README links to those files in place of its PHP blocks.
 - Depends on `poli-page/sdk` at `dev-main#5e72e3807b9a1f2a08b45aeeed792a4b2fcd1df5 as 0.29.0`, installed from a `vcs` repository (the `composer.json` and the example app's, which both repeat it; the commit is also recorded in the root `sdk.pin`), and passes every integration case of the Poli Page API contract that SDK commit pins (`api-contract.pin`, `v0.29.0-dev.6`), until the SDK releases the matching version. An app that installs this package from `main` repeats the repository and the requirement in its own `composer.json`, as Composer reads both from the root only.
 - Example app: `POST /documents` answers every field of the descriptor, plus `id`, and `GET /documents/{id}/thumbnails` answers the thumbnails as a JSON array (was `{count, thumbnails}`), as the contract expects.
 - Example app: new routes `GET /render/preview` (`render->preview()`), `GET /documents/{id}/proof` (`documents->proof()`), `GET /documents/{id}/verify` (`documents->verify()` on the document's `sha256`, `409` when it has none) and `GET /me` (`auth->whoami()`), listed in `public/demo-manifest.json`.

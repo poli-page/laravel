@@ -20,6 +20,10 @@ echo 'POLI_PAGE_API_KEY=pp_sandbox_…' > .env
 
 Open `http://localhost:8000/`. It is the shared Poli Page demo explorer (vendored in `public/poli-demo/`, stamped by `STAMP.json`): pick a call, edit its fields, run it, and see the handler's own SDK call and the result. The calls come from `public/demo-manifest.json`; a test checks that each call's code appears verbatim in its controller and that the manifest `version` is the pinned package version. The calls on a stored document wait for `POST /documents`.
 
+## Snippets
+
+`snippets/` holds the code the documentation site shows and the repository's README links to, laid out as in a Laravel app. These files are not part of this app: the package's `tests/Unit/DocsSnippetsTest.php` runs them.
+
 ## JSON routes (mirror SDK demo steps 1, 2, 4–9)
 
 | SDK demo step | URL | What it does |

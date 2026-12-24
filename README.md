@@ -82,33 +82,7 @@ php artisan poli-page:render \
 
 Inject the client and the response factory into a controller, then return the rendered bytes.
 
-```php
-// app/Http/Controllers/InvoiceController.php
-namespace App\Http\Controllers;
-
-use PoliPage\Laravel\Http\PoliPageResponseFactory;
-use PoliPage\PoliPage;
-use PoliPage\RenderInput;
-
-class InvoiceController
-{
-    public function __construct(
-        private readonly PoliPage $poliPage,
-        private readonly PoliPageResponseFactory $responses,
-    ) {}
-
-    public function show(string $id)
-    {
-        $pdf = $this->poliPage->render->pdf(new RenderInput(
-            project: 'invoices',
-            template: 'default',
-            data: ['invoice_id' => $id],
-        ));
-
-        return $this->responses->bytes($pdf, "invoice-{$id}.pdf");
-    }
-}
-```
+A controller that renders a template and answers the PDF: [`InvoiceController.php`](https://github.com/poli-page/laravel/blob/main/example-app/snippets/app/Http/Controllers/InvoiceController.php), routed in [`routes/web.php`](https://github.com/poli-page/laravel/blob/main/example-app/snippets/routes/web.php).
 
 ## Configuration
 
@@ -129,18 +103,7 @@ class InvoiceController
 
 Every optional key is `null` by default and the SDK applies its own defaults. Override individual values through env vars or by editing the published config:
 
-```php
-// config/poli-page.php
-return [
-    'api_key' => env('POLI_PAGE_API_KEY'),
-    'base_url' => env('POLI_PAGE_BASE_URL'),
-    'timeout' => env('POLI_PAGE_TIMEOUT'),
-    'retries' => [
-        'max_retries' => env('POLI_PAGE_RETRY_MAX_RETRIES', env('POLI_PAGE_RETRY_MAX_ATTEMPTS')),
-        'delay_seconds' => env('POLI_PAGE_RETRY_DELAY_SECONDS'),
-    ],
-];
-```
+A published config that sets a timeout, retries and Laravel's logger: [`config/poli-page.php`](https://github.com/poli-page/laravel/blob/main/example-app/snippets/config/poli-page.php).
 
 ## API at a glance
 
@@ -188,33 +151,29 @@ The SDK throws five families of exceptions. They all extend `PoliPage\PoliPageEx
 - **Network / transport** — `PoliPage\Exception\ConnectionException`. Network or transport failure after the SDK's retry budget is exhausted.
 - **Invalid response** — `PoliPage\Exception\InvalidResponseException`. A 2xx whose body is not JSON, usually from a proxy or captive portal; never retried.
 
-```php
-use PoliPage\Exception\AuthenticationException;
-use PoliPage\Exception\BadRequestException;
-use PoliPage\Exception\ConnectionException;
-use PoliPage\Exception\RateLimitException;
-use PoliPage\PoliPageException;
-
-try {
-    $pdf = $this->poliPage->render->pdf($input);
-} catch (AuthenticationException $e) {
-    abort(500, 'Poli Page credentials rejected.');
-} catch (RateLimitException $e) {
-    return response('Try again shortly.', 503);
-} catch (BadRequestException $e) {
-    return back()->withErrors(['template' => $e->getMessage()]);
-} catch (ConnectionException $e) {
-    report($e);
-    abort(502);
-} catch (PoliPageException $e) {
-    report($e);
-    abort(500);
-}
-```
+A controller that answers each family its own way: [`GuardedInvoiceController.php`](https://github.com/poli-page/laravel/blob/main/example-app/snippets/app/Http/Controllers/GuardedInvoiceController.php).
 
 ## Example app
 
-A runnable Laravel 13 app at [`example-app/`](example-app/) demonstrates every public SDK method through routes (`GET /render/pdf`, `GET /documents/{id}`, `GET /errors/not-found`, …), an interactive single-page dashboard at `GET /`, and an `app:demo:render-to-file` command.
+A runnable Laravel 13 app at [`example-app/`](example-app/) demonstrates every public SDK method, with an interactive single-page dashboard at `GET /`, an `app:demo:render-to-file` command and one route for each demo call:
+
+| Route | SDK call |
+| --- | --- |
+| `GET /render/pdf` | `render->pdf()` |
+| `GET /render/stream` | `render->pdfStream()` |
+| `GET /render/preview` | `render->preview()` |
+| `POST /render/file` | `renderToFile()` |
+| `POST /documents` | `render->document()` |
+| `GET /documents/{id}` | `documents->get()` |
+| `GET /documents/{id}/thumbnails` | `documents->thumbnails()` |
+| `GET /documents/{id}/preview` | `documents->preview()` |
+| `GET /documents/{id}/proof` | `documents->proof()` |
+| `GET /documents/{id}/verify` | `documents->get()`, then `documents->verify()` |
+| `DELETE /documents/{id}` | `documents->delete()` |
+| `GET /me` | `auth->whoami()` |
+| `GET /errors/not-found` | `render->pdf()`, on a template that does not exist |
+
+See [`example-app/README.md`](example-app/README.md) for the demo steps and the query parameters.
 
 ```bash
 cd example-app
@@ -256,7 +215,7 @@ POLI_CONTRACT=/path/to/contract.json vendor/bin/phpunit --testsuite=contract
 
 Every `impl` case must pass, and without `POLI_CONTRACT` the integration cases fail.
 
-The same file checks that `example-app/public/demo-manifest.json` lists the contract's demo routes, with the contract's `check-consumer.py`, downloaded at the commit `api-contract.pin` names: that needs `python3` and network access.
+The same file checks that `example-app/public/demo-manifest.json` lists the contract's demo routes, with the contract's `check-consumer.py`, downloaded at the commit `api-contract.pin` names: that needs `python3` and network access. It also runs `check-consumer.py docs`: this README and the documentation site must each name every `implDemo` route, and an `api-contract.pin` moved since the last release needs a `CHANGELOG.md` entry. That check reads the release tags, so in a shallow clone, such as CI's, the test clones the repository from GitHub.
 
 ## License
 

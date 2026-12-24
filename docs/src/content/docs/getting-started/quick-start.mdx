@@ -3,6 +3,10 @@ title: Quick start
 description: Return your first Poli Page PDF from a Laravel controller.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import controller from '@example-app/snippets/app/Http/Controllers/InvoiceController.php?raw';
+import routes from '@example-app/snippets/routes/web.php?raw';
+
 This page takes you from an installed package to a PDF answered by a controller route. You inject the SDK client and the response factory, render a template, and let the factory set the PDF headers.
 
 ## Install the package
@@ -17,46 +21,33 @@ Pass the bytes to `$responses->bytes($pdf, $filename)`. It answers `200` with `C
 
 The render needs a project and a template published to the environment of your key. Every organization has a `getting-started` project with a `welcome` template in `sandbox`, so `project: 'getting-started'`, `template: 'welcome'` and `data: ['name' => 'World']` work with a fresh `sandbox` key.
 
+## Routes of the example app
+
+The repository's [`example-app/`](https://github.com/poli-page/laravel/tree/main/example-app) is a runnable app with one route for each demo call. The contract tests run the API contract's integration cases against it.
+
+| Route | SDK call |
+| --- | --- |
+| `GET /render/pdf` | `render->pdf()` |
+| `GET /render/stream` | `render->pdfStream()` |
+| `GET /render/preview` | `render->preview()` |
+| `POST /render/file` | `renderToFile()` |
+| `POST /documents` | `render->document()` |
+| `GET /documents/{id}` | `documents->get()` |
+| `GET /documents/{id}/thumbnails` | `documents->thumbnails()` |
+| `GET /documents/{id}/preview` | `documents->preview()` |
+| `GET /documents/{id}/proof` | `documents->proof()` |
+| `GET /documents/{id}/verify` | `documents->get()`, then `documents->verify()` |
+| `DELETE /documents/{id}` | `documents->delete()` |
+| `GET /me` | `auth->whoami()` |
+| `GET /errors/not-found` | `render->pdf()`, on a template that does not exist |
+
 ## Example
 
-```php
-// app/Http/Controllers/InvoiceController.php
-namespace App\Http\Controllers;
-
-use Illuminate\Http\Response;
-use PoliPage\Laravel\Http\PoliPageResponseFactory;
-use PoliPage\PoliPage;
-use PoliPage\RenderInput;
-
-class InvoiceController
-{
-    public function __construct(
-        private readonly PoliPage $poliPage,
-        private readonly PoliPageResponseFactory $responses,
-    ) {}
-
-    public function show(string $id): Response
-    {
-        $pdf = $this->poliPage->render->pdf(new RenderInput(
-            project: 'billing',
-            template: 'invoice',
-            data: ['invoiceNumber' => $id],
-        ));
-
-        return $this->responses->bytes($pdf, "invoice-{$id}.pdf");
-    }
-}
-```
+<Code code={controller} lang="php" title="app/Http/Controllers/InvoiceController.php" />
 
 Register the route in `routes/web.php`:
 
-```php
-// routes/web.php
-use App\Http\Controllers\InvoiceController;
-use Illuminate\Support\Facades\Route;
-
-Route::get('/invoices/{id}', [InvoiceController::class, 'show']);
-```
+<Code code={routes} lang="php" title="routes/web.php" />
 
 `GET /invoices/INV-001` answers the PDF as `invoice-INV-001.pdf`.
 
