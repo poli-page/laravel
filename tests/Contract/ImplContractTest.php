@@ -12,6 +12,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -205,6 +206,21 @@ final class ImplContractTest extends TestCase
         self::assertSame($exitCode, $result->exitCode(), $result->errorOutput());
     }
 
+    public function test_the_check_script_download_outlasts_a_short_outage(): void
+    {
+        Sleep::fake();
+        Http::fakeSequence('raw.githubusercontent.com/*')
+            ->pushStatus(503)
+            ->pushStatus(503)
+            ->pushStatus(503)
+            ->pushStatus(503)
+            ->push('print("downloaded")');
+
+        $result = self::checkConsumer([]);
+
+        self::assertSame("downloaded\n", $result->output(), $result->errorOutput());
+    }
+
     /**
      * @return iterable<string, array{array<string, mixed>, string, string}>
      */
@@ -278,7 +294,8 @@ final class ImplContractTest extends TestCase
     private static function checkConsumer(array $arguments, array $env = []): ProcessResult
     {
         $commit = strtok((string) file_get_contents(self::REPOSITORY.'/api-contract.pin'), ' ');
-        $script = Http::retry(3, 1000)
+        // Backs off for 15 seconds: raw.githubusercontent.com answers 503 now and then.
+        $script = Http::retry([1000, 2000, 4000, 8000])
             ->get(sprintf('https://raw.githubusercontent.com/poli-page/api-contract/%s/check-consumer.py', $commit))
             ->throw()
             ->body();
