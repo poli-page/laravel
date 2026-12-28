@@ -6,15 +6,15 @@ description: Reach the Poli Page client from Laravel through constructor injecti
 import { Code } from '@astrojs/starlight/components';
 import renderer from '@example-app/snippets/app/Services/InvoiceRenderer.php?raw';
 
-The package binds one SDK client, `PoliPage\PoliPage`, as a singleton in the container. The client exposes `render` and `documents` as public properties, and every access path below returns that same instance, built from `config/poli-page.php`.
+The package binds one SDK client, `PoliPage\PoliPage`, as a singleton in the container. The client exposes `render`, `documents` and `auth` as public properties, and every access path below returns that same instance, built from `config/poli-page.php`.
 
 ## Constructor injection
 
-Type-hint `PoliPage\PoliPage` in a controller, job or any class the container builds, then use `$poliPage->render` and `$poliPage->documents`. `InvoiceRenderer::render()` in the [Example](#example) does this.
+Type-hint `PoliPage\PoliPage` in a controller, job or any class the container builds, then use `$poliPage->render`, `$poliPage->documents` and `$poliPage->auth`. `InvoiceRenderer::render()` in the [Example](#example) does this.
 
 ## The facade
 
-`PoliPage\Laravel\Facades\PoliPage` is registered as the `PoliPage` alias by auto-discovery. The SDK's `render` and `documents` are properties, and facades proxy methods only, so the facade gives you two static methods, `render()` and `documents()`, that return those properties: `PoliPage::render()->pdf($input)` and `PoliPage::documents()->get($documentId)`.
+`PoliPage\Laravel\Facades\PoliPage` is registered as the `PoliPage` alias by auto-discovery. The SDK's `render`, `documents` and `auth` are properties, and facades proxy methods only, so the facade gives you three static methods, `render()`, `documents()` and `auth()`, that return those properties: `PoliPage::render()->pdf($input)`, `PoliPage::documents()->get($documentId)` and `PoliPage::auth()->whoami()`.
 
 Use the facade where injection is awkward, for example in a Blade view or a helper. The facade resolves the same singleton as injection does.
 

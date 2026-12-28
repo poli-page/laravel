@@ -9,6 +9,8 @@ use PoliPage\Laravel\Facades\PoliPage as PoliPageFacade;
 use PoliPage\Laravel\Tests\TestCase;
 use PoliPage\PoliPage;
 use ReflectionClass;
+use ReflectionMethod;
+use ReflectionProperty;
 
 final class PoliPageServiceProviderTest extends TestCase
 {
@@ -33,6 +35,29 @@ final class PoliPageServiceProviderTest extends TestCase
         $viaFacade = PoliPageFacade::getFacadeRoot();
 
         self::assertSame($direct, $viaFacade);
+    }
+
+    public function test_facade_covers_every_namespace_of_the_client(): void
+    {
+        $app = $this->app;
+        \assert($app !== null);
+        $client = $app->make(PoliPage::class);
+
+        $namespaces = [];
+        foreach ((new ReflectionClass(PoliPage::class))->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+            $namespaces[$property->getName()] = $property->getValue($client);
+        }
+        $methods = [];
+        foreach ((new ReflectionClass(PoliPageFacade::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->class === PoliPageFacade::class) {
+                $methods[$method->name] = $method->invoke(null);
+            }
+        }
+
+        self::assertEqualsCanonicalizing(array_keys($namespaces), array_keys($methods));
+        foreach ($namespaces as $name => $namespace) {
+            self::assertSame($namespace, $methods[$name], "PoliPage::{$name}() must return the client's {$name}.");
+        }
     }
 
     public function test_config_reaches_constructor(): void
