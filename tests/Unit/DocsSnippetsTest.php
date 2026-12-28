@@ -187,6 +187,7 @@ final class DocsSnippetsTest extends TestCase
         ];
         yield 'rate limit' => [$error(429, 'RATE_LIMIT_EXCEEDED'), 503, 'Try again shortly.', null];
         yield 'rejected request' => [$error(400, 'VALIDATION_ERROR'), 422, 'Refused.', null];
+        yield 'unsupported document' => [$error(422, 'UNSUPPORTED_FEATURE'), 422, 'Refused.', null];
         yield 'network' => ['[{"fault": "drop"}]', 502, '', ConnectionException::class];
         yield 'invalid response' => [
             '[{"status": 200, "headers": {"content-type": "text/html"}, "text": "<html>Sign in</html>"}]',

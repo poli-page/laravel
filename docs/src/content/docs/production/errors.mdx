@@ -18,6 +18,8 @@ The subclasses under `PoliPage\Exception\*` let you catch by family:
 - `ConnectionException`: network or transport failure after the SDK's retry budget is spent.
 - `InvalidResponseException`: a 2xx whose body is not JSON, usually from a proxy or captive portal. It is never retried.
 
+A document that uses something the renderer does not support is rejected with HTTP 422 and the code `UNSUPPORTED_FEATURE`, and the message names it. No subclass covers it: it is a `PoliPage\Exception\ApiStatusException`, not a `BadRequestException`, so check `errorCode`. It is not retried.
+
 The predicates `isAuthError()`, `isRateLimitError()`, `isValidationError()`, `isNetworkError()` and `isRetryable()` read `status` and `errorCode`. The [SDK's Errors page](https://poli-page.github.io/sdk-php/production/errors/) lists every code.
 
 ## What the handler answers
