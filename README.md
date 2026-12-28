@@ -151,6 +151,8 @@ The SDK throws five families of exceptions. They all extend `PoliPage\PoliPageEx
 - **Network / transport** — `PoliPage\Exception\ConnectionException`. Network or transport failure after the SDK's retry budget is exhausted.
 - **Invalid response** — `PoliPage\Exception\InvalidResponseException`. A 2xx whose body is not JSON, usually from a proxy or captive portal; never retried.
 
+A document that uses something the renderer does not support is rejected with HTTP 422 and the code `UNSUPPORTED_FEATURE`, and the message names it. No family covers it: it is a `PoliPage\Exception\ApiStatusException`, not a `BadRequestException`, so check `errorCode`.
+
 A controller that answers each family its own way: [`GuardedInvoiceController.php`](https://github.com/poli-page/laravel/blob/main/example-app/snippets/app/Http/Controllers/GuardedInvoiceController.php).
 
 ## Example app

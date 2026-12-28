@@ -41,6 +41,10 @@ class GuardedInvoiceController
             report($e);
             abort(502);
         } catch (PoliPageException $e) {
+            // The SDK has no class for this 422: the message names what to change in the document.
+            if ($e->errorCode === PoliPageException::UNSUPPORTED_FEATURE) {
+                return response($e->getMessage(), 422, ['Content-Type' => 'text/plain; charset=UTF-8']);
+            }
             report($e);
             abort(500);
         }
