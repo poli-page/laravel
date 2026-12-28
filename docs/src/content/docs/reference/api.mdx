@@ -11,7 +11,7 @@ import exceptionRenderer from '@example-app/snippets/api/Http/PoliPageExceptionR
 import retrying from '@example-app/snippets/api/Events/PoliPageRetrying.php?raw';
 import errored from '@example-app/snippets/api/Events/PoliPageErrored.php?raw';
 
-This page lists everything `poli-page/laravel` adds to a Laravel app, in the order a request meets it. The SDK types it hands you, `PoliPage\PoliPage`, `Render`, `Documents` and `PoliPageException`, are documented in the [SDK reference](../sdk/).
+This page lists everything `poli-page/laravel` adds to a Laravel app, in the order a request meets it. The SDK types it hands you, `PoliPage\PoliPage`, `Render`, `Documents`, `Auth` and `PoliPageException`, are documented in the [SDK reference](../sdk/).
 
 ## PoliPageServiceProvider
 
@@ -30,7 +30,7 @@ Auto-discovered through `extra.laravel.providers` in `composer.json`.
 
 <Code code={facade} lang="php" />
 
-The facade accessor is `PoliPage\PoliPage`, and the alias `PoliPage` is registered by auto-discovery. `render()` and `documents()` return the client's `render` and `documents` properties.
+The facade accessor is `PoliPage\PoliPage`, and the alias `PoliPage` is registered by auto-discovery. `render()`, `documents()` and `auth()` return the client's `render`, `documents` and `auth` properties.
 
 ## PoliPageResponseFactory
 

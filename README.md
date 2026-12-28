@@ -109,7 +109,7 @@ A published config that sets a timeout, retries and Laravel's logger: [`config/p
 
 | Symbol | Purpose |
 |---|---|
-| `PoliPage\PoliPage` | SDK client singleton. Inject by FQCN; exposes `render` and `documents`. |
+| `PoliPage\PoliPage` | SDK client singleton. Inject by FQCN; exposes `render`, `documents` and `auth`. |
 | `PoliPage\Laravel\Facades\PoliPage` | Facade alias. Use `PoliPage::render()->pdf(...)` outside constructors. |
 | `PoliPage\Laravel\Http\PoliPageResponseFactory` | Builds `Response` / `StreamedResponse` / `RedirectResponse` with PDF, stored-document HTML preview (`documents->preview()`), and document-redirect headers. |
 | `PoliPage\Laravel\Events\PoliPageRetrying` | Laravel event dispatched for each SDK retry attempt. Wraps the SDK's `RetryEvent`. |

@@ -5,6 +5,7 @@ All notable changes to `poli-page/laravel` are documented here. Format follows [
 ## [Unreleased]
 
 ### Added
+- `PoliPage::auth()` on the facade, so facade users can call `PoliPage::auth()->whoami()`.
 - The README and the docs site's Quick start page list the example app's routes, and the contract test runs `check-consumer.py docs`: every `implDemo` route documented, and a `CHANGELOG.md` entry when `api-contract.pin` moved since the last release.
 
 ### Changed
