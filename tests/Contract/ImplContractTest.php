@@ -294,8 +294,8 @@ final class ImplContractTest extends TestCase
     private static function checkConsumer(array $arguments, array $env = []): ProcessResult
     {
         $commit = strtok((string) file_get_contents(self::REPOSITORY.'/api-contract.pin'), ' ');
-        // Backs off for 15 seconds: raw.githubusercontent.com answers 503 now and then.
-        $script = Http::retry([1000, 2000, 4000, 8000])
+        // Backs off for a minute: raw.githubusercontent.com answers 503 now and then.
+        $script = Http::retry([1000, 2000, 4000, 8000, 16000, 32000])
             ->get(sprintf('https://raw.githubusercontent.com/poli-page/api-contract/%s/check-consumer.py', $commit))
             ->throw()
             ->body();
