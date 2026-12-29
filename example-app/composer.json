@@ -7,7 +7,7 @@
         "php": "^8.3",
         "laravel/framework": "^13.0",
         "poli-page/laravel": "@dev",
-        "poli-page/sdk": "dev-main#e7049852971ebf1bdd8eb6f3ede5b685bab1c108 as 0.32.0"
+        "poli-page/sdk": "dev-main#17294032cd4fa35b92d9df64e8bbe7a576e3041f as 0.32.0"
     },
     "repositories": [
         { "type": "path", "url": "../", "options": { "symlink": true, "versions": { "poli-page/laravel": "0.17.0" } } },

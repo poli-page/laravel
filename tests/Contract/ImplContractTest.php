@@ -174,36 +174,39 @@ final class ImplContractTest extends TestCase
         self::assertStringContainsString($problem, $output);
     }
 
-    /**
-     * @return iterable<string, array{array<string, array{method: string, path: string}>, int, string}>
-     */
-    public static function documentedRoutes(): iterable
+    public function test_the_readme_and_the_docs_name_every_demo_route(): void
     {
-        yield 'the contract\'s demo routes' => [[], 0, ''];
-        yield 'an undocumented demo route' => [
-            ['left.behind' => ['method' => 'GET', 'path' => '/left/behind']],
-            1,
-            "README.md: GET /left/behind is not documented\n"
-            ."docs/src/content/docs: GET /left/behind is not documented\n",
-        ];
+        self::contract();
+
+        $result = self::checkConsumer(['docs'], ['GIT_DIR' => $this->releaseHistory()]);
+
+        self::assertSame('', $result->output(), $result->errorOutput());
+        self::assertSame(0, $result->exitCode(), $result->errorOutput());
     }
 
-    /**
-     * @param  array<string, array{method: string, path: string}>  $added
-     */
-    #[DataProvider('documentedRoutes')]
-    public function test_the_readme_and_the_docs_name_every_demo_route(array $added, int $exitCode, string $problems): void
+    public function test_an_undocumented_demo_route_fails_the_docs_check(): void
     {
         self::contract();
         $contract = self::object(json_decode((string) file_get_contents((string) getenv('POLI_CONTRACT')), true, 512, JSON_THROW_ON_ERROR), 'contract');
-        $contract['implDemo'] = [...self::object($contract['implDemo'] ?? null, 'implDemo'), ...$added];
+        $contract['implDemo'] = [
+            ...self::object($contract['implDemo'] ?? null, 'implDemo'),
+            'left.behind' => ['method' => 'GET', 'path' => '/left/behind'],
+        ];
         $path = $this->tempDir.'/contract.json';
         file_put_contents($path, json_encode($contract, JSON_THROW_ON_ERROR));
+        $commit = strtok((string) file_get_contents(self::REPOSITORY.'/api-contract.pin'), ' ');
 
         $result = self::checkConsumer(['docs'], ['POLI_CONTRACT' => $path, 'GIT_DIR' => $this->releaseHistory()]);
 
-        self::assertSame($problems, $result->output(), $result->errorOutput());
-        self::assertSame($exitCode, $result->exitCode(), $result->errorOutput());
+        // The extended copy is itself refused: `docs` wants the pinned contract.
+        self::assertSame(
+            "README.md: GET /left/behind is not documented\n"
+            ."docs/src/content/docs: GET /left/behind is not documented\n"
+            ."{$path} is not the contract.json of poli-page/api-contract at {$commit}\n",
+            $result->output(),
+            $result->errorOutput(),
+        );
+        self::assertSame(1, $result->exitCode(), $result->errorOutput());
     }
 
     public function test_the_sdk_pin_and_the_contract_pin_name_the_same_contract(): void
