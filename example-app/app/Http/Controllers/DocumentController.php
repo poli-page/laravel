@@ -51,12 +51,10 @@ final class DocumentController
         $width = $request->query('width');
         $format = $request->query('format');
         if ($width !== null) {
-            if (! \is_string($width) || preg_match('/^-?\d+$/', $width) !== 1) {
+            // An integer PHP cannot hold is refused too; the bounds are the API's to check.
+            $width = filter_var($width, FILTER_VALIDATE_INT);
+            if ($width === false) {
                 return self::badRequest('width must be an integer');
-            }
-            $width = (int) $width;
-            if ($width < 64 || $width > 1200) {
-                return self::badRequest('width must be an integer from 64 to 1200');
             }
         }
         if ($format !== null && (! \is_string($format) || ! \in_array($format, ['png', 'jpeg', 'webp'], true))) {

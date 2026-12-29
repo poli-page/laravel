@@ -177,10 +177,10 @@ final class ExampleAppDemoTest extends TestCase
     /**
      * @return iterable<string, array{string, array<string, mixed>}>
      */
-    public static function thumbnailBounds(): iterable
+    public static function thumbnailOptions(): iterable
     {
-        yield 'smallest width' => ['width=64&format=jpeg', ['width' => 64, 'format' => 'jpeg']];
-        yield 'largest width' => ['width=1200&format=webp', ['width' => 1200, 'format' => 'webp']];
+        yield 'width below the API bounds' => ['width=-5&format=jpeg', ['width' => -5, 'format' => 'jpeg']];
+        yield 'width above the API bounds' => ['width=100000&format=webp', ['width' => 100000, 'format' => 'webp']];
         yield 'width only' => ['width=300', ['width' => 300]];
         yield 'format only' => ['format=png', ['format' => 'png']];
     }
@@ -188,8 +188,8 @@ final class ExampleAppDemoTest extends TestCase
     /**
      * @param  array<string, mixed>  $expected
      */
-    #[DataProvider('thumbnailBounds')]
-    public function test_thumbnails_accept_the_bounds(string $query, array $expected): void
+    #[DataProvider('thumbnailOptions')]
+    public function test_thumbnails_pass_the_given_options_and_leave_the_bounds_to_the_api(string $query, array $expected): void
     {
         $this->send('GET', '/documents/doc_1/thumbnails?'.$query)->assertSuccessful();
 
@@ -201,15 +201,11 @@ final class ExampleAppDemoTest extends TestCase
      */
     public static function invalidThumbnailQueries(): iterable
     {
-        $range = 'width must be an integer from 64 to 1200';
         $integer = 'width must be an integer';
         $format = 'format must be png, jpeg or webp';
-        yield 'width below 64' => ['width=63', $range];
-        yield 'width above 1200' => ['width=1201', $range];
-        yield 'width far above 1200' => ['width=100000', $range];
-        yield 'negative width' => ['width=-5', $range];
         yield 'width not a number' => ['width=wide', $integer];
         yield 'width not an integer' => ['width=100.5', $integer];
+        yield 'width beyond a PHP integer' => ['width=99999999999999999999', $integer];
         yield 'width as array' => ['width[]=100', $integer];
         yield 'unknown format' => ['format=gif', $format];
         yield 'format as array' => ['format[]=png', $format];
