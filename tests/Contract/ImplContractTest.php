@@ -206,6 +206,14 @@ final class ImplContractTest extends TestCase
         self::assertSame($exitCode, $result->exitCode(), $result->errorOutput());
     }
 
+    public function test_the_sdk_pin_and_the_contract_pin_name_the_same_contract(): void
+    {
+        $result = self::checkConsumer(['pins', '--sdk', 'poli-page/sdk-php']);
+
+        self::assertSame('', $result->output(), $result->errorOutput());
+        self::assertSame(0, $result->exitCode(), $result->errorOutput());
+    }
+
     public function test_the_check_script_download_outlasts_a_short_outage(): void
     {
         Sleep::fake();
