@@ -53,7 +53,7 @@ final class ImplContractTest extends TestCase
 
     private const EXAMPLE_APP = self::REPOSITORY.'/example-app';
 
-    private const FORMAT_VERSION = 4;
+    private const FORMAT_VERSION = 6;
 
     private const API_KEY = 'pp_sandbox_0123456789abcdef0123456789abcdef';
 
