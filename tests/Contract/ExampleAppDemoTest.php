@@ -32,7 +32,7 @@ final class ExampleAppDemoTest extends TestCase
 
     private const DEFAULT_WIRE = ['project' => 'getting-started', 'template' => 'welcome', 'data' => ['name' => 'SDK Demo']];
 
-    /** @var list<array{method: string, path: string, body: array<string, mixed>|null}> */
+    /** @var list<array{method: string, path: string, body: array<string, mixed>|null, raw: string}> */
     private array $apiCalls = [];
 
     private int $templateStatus = 200;
@@ -163,6 +163,8 @@ final class ExampleAppDemoTest extends TestCase
         $response->assertSuccessful();
         $response->assertJsonCount(1);
         self::assertSame([], $this->thumbnailsBody());
+        // Decoding reads `{}` and `[]` alike: the API takes an object.
+        self::assertSame('{}', $this->apiCalls[0]['raw']);
     }
 
     public function test_thumbnails_pass_width_and_format_to_the_sdk(): void
@@ -205,6 +207,7 @@ final class ExampleAppDemoTest extends TestCase
         yield 'width below 64' => ['width=63', $range];
         yield 'width above 1200' => ['width=1201', $range];
         yield 'width far above 1200' => ['width=100000', $range];
+        yield 'negative width' => ['width=-5', $range];
         yield 'width not a number' => ['width=wide', $integer];
         yield 'width not an integer' => ['width=100.5', $integer];
         yield 'width as array' => ['width[]=100', $integer];
@@ -489,7 +492,7 @@ final class ExampleAppDemoTest extends TestCase
         $path = $request->getUri()->getPath();
         $raw = (string) $request->getBody();
         $decoded = $raw === '' ? null : json_decode($raw, true);
-        $this->apiCalls[] = ['method' => $request->getMethod(), 'path' => $path, 'body' => is_array($decoded) ? $decoded : null];
+        $this->apiCalls[] = ['method' => $request->getMethod(), 'path' => $path, 'body' => is_array($decoded) ? $decoded : null, 'raw' => $raw];
         $json = ['Content-Type' => 'application/json'];
 
         if ($path === '/v1/preview') {

@@ -51,7 +51,7 @@ final class DocumentController
         $width = $request->query('width');
         $format = $request->query('format');
         if ($width !== null) {
-            if (! \is_string($width) || preg_match('/^\d+$/', $width) !== 1) {
+            if (! \is_string($width) || preg_match('/^-?\d+$/', $width) !== 1) {
                 return self::badRequest('width must be an integer');
             }
             $width = (int) $width;
