@@ -146,13 +146,23 @@ final class ExampleAppDemoTest extends TestCase
         self::assertSame('does-not-exist', $this->renderBody()['template']);
     }
 
-    public function test_thumbnails_without_parameters_keep_the_default_width(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unsetThumbnailQueries(): iterable
     {
-        $response = $this->send('GET', '/documents/doc_1/thumbnails');
+        yield 'no parameters' => [''];
+        yield 'blank values' => ['?width=&format='];
+    }
+
+    #[DataProvider('unsetThumbnailQueries')]
+    public function test_thumbnails_without_values_leave_the_options_to_the_api(string $query): void
+    {
+        $response = $this->send('GET', '/documents/doc_1/thumbnails'.$query);
 
         $response->assertSuccessful();
         $response->assertJsonCount(1);
-        self::assertSame(['thumbnails' => ['width' => 240]], $this->thumbnailsBody());
+        self::assertSame([], $this->thumbnailsBody());
     }
 
     public function test_thumbnails_pass_width_and_format_to_the_sdk(): void
@@ -162,13 +172,6 @@ final class ExampleAppDemoTest extends TestCase
         self::assertSame(['thumbnails' => ['width' => 300, 'format' => 'png']], $this->thumbnailsBody());
     }
 
-    public function test_blank_thumbnail_parameters_keep_the_defaults(): void
-    {
-        $this->send('GET', '/documents/doc_1/thumbnails?width=&format=')->assertSuccessful();
-
-        self::assertSame(['thumbnails' => ['width' => 240]], $this->thumbnailsBody());
-    }
-
     /**
      * @return iterable<string, array{string, array<string, mixed>}>
      */
@@ -176,6 +179,8 @@ final class ExampleAppDemoTest extends TestCase
     {
         yield 'smallest width' => ['width=64&format=jpeg', ['width' => 64, 'format' => 'jpeg']];
         yield 'largest width' => ['width=1200&format=webp', ['width' => 1200, 'format' => 'webp']];
+        yield 'width only' => ['width=300', ['width' => 300]];
+        yield 'format only' => ['format=png', ['format' => 'png']];
     }
 
     /**
@@ -190,26 +195,30 @@ final class ExampleAppDemoTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function invalidThumbnailQueries(): iterable
     {
-        yield 'width below 64' => ['width=63'];
-        yield 'width above 1200' => ['width=1201'];
-        yield 'width not a number' => ['width=wide'];
-        yield 'width not an integer' => ['width=100.5'];
-        yield 'width as array' => ['width[]=100'];
-        yield 'unknown format' => ['format=gif'];
-        yield 'format as array' => ['format[]=png'];
+        $range = 'width must be an integer from 64 to 1200';
+        $integer = 'width must be an integer';
+        $format = 'format must be png, jpeg or webp';
+        yield 'width below 64' => ['width=63', $range];
+        yield 'width above 1200' => ['width=1201', $range];
+        yield 'width far above 1200' => ['width=100000', $range];
+        yield 'width not a number' => ['width=wide', $integer];
+        yield 'width not an integer' => ['width=100.5', $integer];
+        yield 'width as array' => ['width[]=100', $integer];
+        yield 'unknown format' => ['format=gif', $format];
+        yield 'format as array' => ['format[]=png', $format];
     }
 
     #[DataProvider('invalidThumbnailQueries')]
-    public function test_thumbnails_reject_out_of_range_values_with_a_json_400(string $query): void
+    public function test_thumbnails_reject_invalid_values_with_a_json_400(string $query, string $message): void
     {
         $response = $this->send('GET', '/documents/doc_1/thumbnails?'.$query);
 
         $response->assertStatus(400);
-        $response->assertJson(['code' => 'VALIDATION_ERROR', 'status' => 400]);
+        $response->assertExactJson(['code' => 'VALIDATION_ERROR', 'message' => $message, 'requestId' => null, 'status' => 400]);
         self::assertSame([], $this->apiCalls, 'the SDK is not called');
     }
 

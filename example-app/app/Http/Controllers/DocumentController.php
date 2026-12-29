@@ -47,16 +47,23 @@ final class DocumentController
     /** Demo step 6: documents->thumbnails(id, opts). */
     public function thumbnails(Request $request, string $id): JsonResponse
     {
-        $width = $request->query('width', '240');
+        // An absent or blank value is not sent: the API applies its default.
+        $width = $request->query('width');
         $format = $request->query('format');
-        if (! \is_string($width) || preg_match('/^\d{1,4}$/', $width) !== 1 || (int) $width < 64 || (int) $width > 1200) {
-            return self::badRequest('width must be an integer from 64 to 1200');
+        if ($width !== null) {
+            if (! \is_string($width) || preg_match('/^\d+$/', $width) !== 1) {
+                return self::badRequest('width must be an integer');
+            }
+            $width = (int) $width;
+            if ($width < 64 || $width > 1200) {
+                return self::badRequest('width must be an integer from 64 to 1200');
+            }
         }
         if ($format !== null && (! \is_string($format) || ! \in_array($format, ['png', 'jpeg', 'webp'], true))) {
             return self::badRequest('format must be png, jpeg or webp');
         }
 
-        $thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: (int) $width, format: $format));
+        $thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: $width, format: $format));
 
         return new JsonResponse($thumbnails);
     }
@@ -117,6 +124,6 @@ final class DocumentController
 
     private static function badRequest(string $message): JsonResponse
     {
-        return new JsonResponse(['code' => 'VALIDATION_ERROR', 'message' => $message, 'status' => 400], 400);
+        return new JsonResponse(['code' => 'VALIDATION_ERROR', 'message' => $message, 'requestId' => null, 'status' => 400], 400);
     }
 }

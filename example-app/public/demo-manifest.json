@@ -109,7 +109,7 @@
         "format"
       ],
       "needsDocument": true,
-      "code": "$thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: (int) $width, format: $format));"
+      "code": "$thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: $width, format: $format));"
     },
     {
       "id": "proof",
