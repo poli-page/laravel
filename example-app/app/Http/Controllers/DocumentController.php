@@ -48,20 +48,20 @@ final class DocumentController
     public function thumbnails(Request $request, string $id): JsonResponse
     {
         // An absent or blank value is not sent: the API applies its default.
-        $width = $request->query('width');
+        $shortSide = $request->query('shortSide');
         $format = $request->query('format');
-        if ($width !== null) {
+        if ($shortSide !== null) {
             // An integer PHP cannot hold is refused too; the bounds are the API's to check.
-            $width = filter_var($width, FILTER_VALIDATE_INT);
-            if ($width === false) {
-                return self::badRequest('width must be an integer');
+            $shortSide = filter_var($shortSide, FILTER_VALIDATE_INT);
+            if ($shortSide === false) {
+                return self::badRequest('shortSide must be an integer');
             }
         }
         if ($format !== null && (! \is_string($format) || ! \in_array($format, ['png', 'jpeg', 'webp'], true))) {
             return self::badRequest('format must be png, jpeg or webp');
         }
 
-        $thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: $width, format: $format));
+        $thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(format: $format, shortSide: $shortSide));
 
         return new JsonResponse($thumbnails);
     }

@@ -105,11 +105,11 @@
       "method": "GET",
       "route": "/documents/{id}/thumbnails",
       "fields": [
-        "width",
+        "shortSide",
         "format"
       ],
       "needsDocument": true,
-      "code": "$thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(width: $width, format: $format));"
+      "code": "$thumbnails = PoliPage::documents()->thumbnails($id, new ThumbnailOptions(format: $format, shortSide: $shortSide));"
     },
     {
       "id": "proof",
@@ -147,7 +147,7 @@
     },
     {
       "id": "whoami",
-      "group": "Documents",
+      "group": "Identity",
       "label": "Who am I",
       "call": "auth->whoami()",
       "method": "GET",

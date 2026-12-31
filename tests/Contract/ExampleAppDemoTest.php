@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The demo routes of example-app/ take `project`, `template` and `name` (render
- * routes) or `width` and `format` (thumbnails) from the query. A recording
+ * routes) or `shortSide` and `format` (thumbnails) from the query. A recording
  * stand-in for the Poli Page API sits behind the SDK, so each test reads what
  * input the SDK really sent. The demo kit (`public/poli-demo/`) and its manifest
  * (`public/demo-manifest.json`) are checked against the handlers and the stamp.
@@ -152,7 +152,7 @@ final class ExampleAppDemoTest extends TestCase
     public static function unsetThumbnailQueries(): iterable
     {
         yield 'no parameters' => [''];
-        yield 'blank values' => ['?width=&format='];
+        yield 'blank values' => ['?shortSide=&format='];
     }
 
     #[DataProvider('unsetThumbnailQueries')]
@@ -167,11 +167,11 @@ final class ExampleAppDemoTest extends TestCase
         self::assertSame('{}', $this->apiCalls[0]['raw']);
     }
 
-    public function test_thumbnails_pass_width_and_format_to_the_sdk(): void
+    public function test_thumbnails_pass_short_side_and_format_to_the_sdk(): void
     {
-        $this->send('GET', '/documents/doc_1/thumbnails?width=300&format=png')->assertSuccessful();
+        $this->send('GET', '/documents/doc_1/thumbnails?shortSide=300&format=png')->assertSuccessful();
 
-        self::assertSame(['thumbnails' => ['width' => 300, 'format' => 'png']], $this->thumbnailsBody());
+        self::assertSame(['thumbnails' => ['shortSide' => 300, 'format' => 'png']], $this->thumbnailsBody());
     }
 
     /**
@@ -179,9 +179,9 @@ final class ExampleAppDemoTest extends TestCase
      */
     public static function thumbnailOptions(): iterable
     {
-        yield 'width below the API bounds' => ['width=-5&format=jpeg', ['width' => -5, 'format' => 'jpeg']];
-        yield 'width above the API bounds' => ['width=100000&format=webp', ['width' => 100000, 'format' => 'webp']];
-        yield 'width only' => ['width=300', ['width' => 300]];
+        yield 'shortSide below the API bounds' => ['shortSide=-5&format=jpeg', ['shortSide' => -5, 'format' => 'jpeg']];
+        yield 'shortSide above the API bounds' => ['shortSide=100000&format=webp', ['shortSide' => 100000, 'format' => 'webp']];
+        yield 'shortSide only' => ['shortSide=300', ['shortSide' => 300]];
         yield 'format only' => ['format=png', ['format' => 'png']];
     }
 
@@ -201,12 +201,12 @@ final class ExampleAppDemoTest extends TestCase
      */
     public static function invalidThumbnailQueries(): iterable
     {
-        $integer = 'width must be an integer';
+        $integer = 'shortSide must be an integer';
         $format = 'format must be png, jpeg or webp';
-        yield 'width not a number' => ['width=wide', $integer];
-        yield 'width not an integer' => ['width=100.5', $integer];
-        yield 'width beyond a PHP integer' => ['width=99999999999999999999', $integer];
-        yield 'width as array' => ['width[]=100', $integer];
+        yield 'shortSide not a number' => ['shortSide=wide', $integer];
+        yield 'shortSide not an integer' => ['shortSide=100.5', $integer];
+        yield 'shortSide beyond a PHP integer' => ['shortSide=99999999999999999999', $integer];
+        yield 'shortSide as array' => ['shortSide[]=100', $integer];
         yield 'unknown format' => ['format=gif', $format];
         yield 'format as array' => ['format[]=png', $format];
     }
@@ -345,6 +345,11 @@ final class ExampleAppDemoTest extends TestCase
         self::assertSame('Laravel', $manifest['framework']);
         self::assertSame('poli-page/laravel', $manifest['package']);
         self::assertSame('https://poli-page.github.io/laravel/', $manifest['docs']);
+    }
+
+    public function test_the_manifest_lists_whoami_under_identity(): void
+    {
+        self::assertSame('Identity', array_column(self::manifest()['calls'], 'group', 'id')['whoami']);
     }
 
     public function test_the_manifest_version_is_the_pinned_package_version(): void
