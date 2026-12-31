@@ -347,6 +347,11 @@ final class ExampleAppDemoTest extends TestCase
         self::assertSame('https://poli-page.github.io/laravel/', $manifest['docs']);
     }
 
+    public function test_the_manifest_lists_whoami_under_identity(): void
+    {
+        self::assertSame('Identity', array_column(self::manifest()['calls'], 'group', 'id')['whoami']);
+    }
+
     public function test_the_manifest_version_is_the_pinned_package_version(): void
     {
         $composer = json_decode((string) file_get_contents(self::EXAMPLE_APP.'/composer.json'), true, flags: JSON_THROW_ON_ERROR);

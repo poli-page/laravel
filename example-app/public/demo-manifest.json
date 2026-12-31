@@ -147,7 +147,7 @@
     },
     {
       "id": "whoami",
-      "group": "Documents",
+      "group": "Identity",
       "label": "Who am I",
       "call": "auth->whoami()",
       "method": "GET",
